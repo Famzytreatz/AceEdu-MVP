@@ -58,8 +58,7 @@ import DataMigrationWorkspace from "./DataMigrationWorkspace"
 import "./AdminDashboard.css"
 import "./PremiumWorkspace.css"
 import AdminDashboardOverview from "./AdminDashboardOverview"
-import "./AdminDashboardRedesign.css"
-import "./AdminDashboardPolish.css"
+import "./AdminDashboardStudio.css"
 
 const navigation = [
   { id: "dashboard", label: "Dashboard", Icon: LayoutDashboard },
@@ -228,9 +227,9 @@ export default function AdminDashboard({ school, onLogout, onSchoolUpdated }) {
 const [theme, setTheme] = useState(() => {
   try {
     const savedTheme = window.localStorage.getItem("aceedu-admin-theme")
-    return savedTheme === "light" ? "light" : "dark"
+    return savedTheme === "dark" ? "dark" : "light"
   } catch {
-    return "dark"
+    return "light"
   }
 })
 
@@ -838,11 +837,11 @@ const [theme, setTheme] = useState(() => {
   </span>
   <span>
     <strong>AceEdu</strong>
-    <small>Manage Â· Educate Â· Grow</small>
+    <small>SCHOOL MANAGEMENT</small>
   </span>
 </a>
 
-        <div className="admin-sidebar__label">MVP workspace</div>
+        <div className="admin-sidebar__label">School workspace</div>
         <nav className="admin-nav" aria-label="Admin navigation">
           {navigation.map(({ id, label, Icon }) => (
             <button
@@ -1091,7 +1090,7 @@ const [theme, setTheme] = useState(() => {
         </header>
 
         <div className="admin-content">
-          <div className="admin-page-heading">
+          <div className={`admin-page-heading ${activeView === "dashboard" ? "admin-page-heading--dashboard" : ""}`}>
             <div>
               <p className="admin-eyebrow">
                 {activeView === "dashboard"
