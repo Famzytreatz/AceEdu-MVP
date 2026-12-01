@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 
 import {
   ArrowUpRight,
@@ -12,6 +12,7 @@ import {
   CircleDollarSign,
   ClipboardList,
   Eye,
+  FileSpreadsheet,
   GraduationCap,
   IdCard,
   LayoutDashboard,
@@ -52,6 +53,7 @@ import PremiumWorkspace from "./PremiumWorkspace"
 import SchoolCurriculumSetup from "./SchoolCurriculumSetup"
 import SchoolSettings from "./SchoolSettings"
 import RegistrationWorkspace from "./RegistrationWorkspace"
+import DataMigrationWorkspace from "./DataMigrationWorkspace"
 
 import "./AdminDashboard.css"
 import "./PremiumWorkspace.css"
@@ -64,6 +66,7 @@ const navigation = [
   { id: "students", label: "Students", Icon: GraduationCap },
   { id: "staff", label: "Staff", Icon: Users },
   { id: "registry", label: "Registry", Icon: IdCard },
+  { id: "dataMigration", label: "Data migration", Icon: FileSpreadsheet },
   { id: "enrollment", label: "Add record", Icon: Plus },
   { id: "registrationSetup", label: "Registration setup", Icon: ClipboardList },
   { id: "classes", label: "Classes & subjects", Icon: BookOpen },
@@ -1106,6 +1109,8 @@ const [theme, setTheme] = useState(() => {
                 {activeView === "enrollment" &&
                   "Create and manage student and staff registry entries."}                {activeView === "registrationSetup" &&
                   "Configure, preview, save, and publish the student registration form used by your school."}
+                {activeView === "dataMigration" &&
+                  "Bring existing student records into AceEdu in validated batches."}
                 {activeView === "settings" &&
                   "Manage the school structure and preferences for your workspace."}
                 {activeView === "classes" &&
@@ -1138,6 +1143,7 @@ const [theme, setTheme] = useState(() => {
             {![
               "enrollment",
               "registrationSetup",
+              "dataMigration",
               "settings",
               "classes",
               "academicRecords",
@@ -1641,6 +1647,9 @@ const [theme, setTheme] = useState(() => {
           )}
           {activeView === "registrationSetup" && (
             <RegistrationWorkspace schoolName={school.schoolName} />
+          )}
+          {activeView === "dataMigration" && (
+            <DataMigrationWorkspace classLevels={classLevels} />
           )}
           {activeView === "settings" && (
             <SchoolSettings
