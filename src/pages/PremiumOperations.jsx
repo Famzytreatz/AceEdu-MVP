@@ -1,7 +1,5 @@
 import { useEffect, useMemo, useState } from "react"
 
-import { getRosterStudents } from "../data/academic-roster"
-
 import {
   createClassAssessment,
   getAcademicSetup,
@@ -187,7 +185,10 @@ function AttendanceView() {
   }, [setup, classId])
 
   const students = useMemo(
-    () => getRosterStudents(setup, classId),
+    () =>
+      setup?.students.filter(
+        (student) => student.classId === classId && student.status === "Active",
+      ) || [],
     [setup, classId],
   )
   const attendanceTerms = useMemo(

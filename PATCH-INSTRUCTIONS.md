@@ -1,29 +1,37 @@
-# AceEdu-MVP local replacement instructions
+# AceEdu Registration Setup workspace
 
-This archive is a complete project snapshot, not a small overlay patch.
+## Install
 
-1. Stop the local development server.
-2. Make a backup copy of your current `AceEdu-MVP-1` folder.
-3. Extract the updated `AceEdu-MVP-main` folder.
-4. Copy your existing `.env` file into the extracted project root. The `.env` file is intentionally not included in the archive because it contains private credentials.
-5. Open a terminal in the extracted project folder and run:
+1. Extract this ZIP into the root of your `AceEdu-MVP-1` project folder and merge the `src` folder.
+2. Open PowerShell in the project root.
+3. Run:
 
 ```powershell
-npm ci
+powershell -ExecutionPolicy Bypass -File .\apply-registration-workspace.ps1
+```
+
+The script updates `src/pages/AdminDashboard.jsx` to add the Registration setup navigation item and render the new workspace. It creates a one-time backup named `AdminDashboard.jsx.registration-setup.bak`.
+
+## Verify
+
+```powershell
 npm run build
 npm run test:server
 ```
 
-6. Start the project with `npm run dev`.
+## What this workspace does
 
-Do not overwrite your `.env` with `.env.example`. Keep the real Supabase URL, server-side service-role key, session secret, and other local deployment settings private.
+- Loads the school's registration forms from the authenticated admin API.
+- Creates additional registration form drafts.
+- Edits form title, description, parent-facing introduction and submit messages.
+- Adds and edits sections and fields.
+- Keeps AceEdu standard fields mapped to the existing student profile model.
+- Adds school-specific custom fields, choice options and data-handling classifications (standard, sensitive or restricted).
+- Previews the form in a parent-facing layout.
+- Saves draft versions and publishes a selected draft through the backend.
 
-## Supabase migrations
+## Important scope note
 
-The README lists the core AceEdu migrations shipped with this project in timestamp order. Compare that list with the migration history of your existing Supabase project before applying anything. Do not reapply migrations that have already run. The optional `20261021120000_eis_legacy_schema.sql` is for the standalone legacy EIS copy only.
+This is the first usable Form Builder and publishing workspace. It does not yet upload existing paper/PDF/image forms, run OCR or call an AI provider. Those features are the next phase after this builder has been tested against the live APIs.
 
-## Notes
-
-- The ZIP contains source files only; dependencies are restored by `npm ci`.
-- This local replacement does not push to GitHub or deploy to a hosted service.
-- Keep the previous project backup until the updated copy has been tested against your Supabase project.
+The workspace uses the registration API helpers already added to `src/data/api.js`. It does not require a new npm package or another database migration.

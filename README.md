@@ -7,7 +7,8 @@ AceEdu uses a Vite React client and an Express API backed by Supabase. Copy
 set `SUPABASE_URL` to your project URL, and set
 `SUPABASE_SERVICE_ROLE_KEY` to the server-side service-role key from your
 Supabase project settings. Never expose this key in the browser or commit it.
-Apply **all core AceEdu migrations** in timestamp order in the Supabase SQL Editor:
+Apply the required AceEdu migrations in timestamp order in the Supabase SQL
+Editor:
 
 1. `supabase/migrations/20261021000000_initial_schema.sql`
 2. `supabase/migrations/20261021130000_enrollment_profiles.sql`
@@ -21,23 +22,9 @@ Apply **all core AceEdu migrations** in timestamp order in the Supabase SQL Edit
 10. `supabase/migrations/20261028130000_school_short_slugs.sql`
 11. `supabase/migrations/20261028150000_school_classroom_and_exams.sql`
 12. `supabase/migrations/20261030120000_school_class_subject_choices.sql`
-13. `supabase/migrations/20261102170000_school_short_names_access_codes.sql`
-14. `supabase/migrations/20261102180000_academic_session_rosters.sql`
-15. `supabase/migrations/20261102190000_preserve_academic_roster_history.sql`
-16. `supabase/migrations/20261104120000_premium_finance_parent_communications.sql`
-17. `supabase/migrations/20261105190000_auto_parent_portal_from_guardians.sql`
-18. `supabase/migrations/20261105200000_portal_temporary_passwords.sql`
-19. `supabase/migrations/20261116133618_unify_academic_roster_validation.sql`
-20. `supabase/migrations/20261116151202_registration_data_foundation.sql`
-21. `supabase/migrations/20261116151222_registration_data_foreign_key_indexes.sql`
-22. `supabase/migrations/20261116151315_registration_form_version_immutability.sql`
-23. `supabase/migrations/20261116152020_publish_school_registration_form.sql`
-24. `supabase/migrations/20261116152106_publish_registration_field_guard.sql`
-25. `supabase/migrations/20261117092229_registration_document_storage.sql`
 
-`20261021120000_eis_legacy_schema.sql` is optional and is only for the separate standalone EIS legacy portal copy; do not apply it as a prerequisite for AceEdu. The list above is the complete core migration sequence included in this project snapshot. Always compare it with the migrations already applied to your Supabase project before running anything, and do not re-run migrations manually if they have already been applied.
-
-Then run `npm install` and
+`supabase/migrations/20261021120000_eis_legacy_schema.sql` is additionally
+required only for the separate EIS legacy portals. Then run `npm install` and
 `npm run dev`. The client
 runs on port 8443 by default and proxies `/api` requests to the API on port
 3001. The development proxy targets `127.0.0.2` because VS Code may reserve
@@ -57,21 +44,6 @@ On PowerShell, you can copy the example environment with
 `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`.
 Development shows the client even if the API cannot start yet; account
 registration and sign-in require a configured Supabase project and schema.
-
-## Data Migration Centre
-
-The admin dashboard includes a CSV-based Data Migration Centre. It accepts
-CSV exports up to 5 MB and 500 student rows per batch, maps source columns to
-AceEdu student and guardian fields, resolves class names against the school's
-active curriculum, checks for likely duplicates against the existing registry
-and within the uploaded batch, and previews validation errors before import.
-Confirmed rows are created as **Pending** registry entries so school staff can
-review and verify them before they become active.
-
-This version does not yet perform OCR on scanned paper/PDF files, call an AI
-document-extraction provider, import arbitrary custom fields, or connect
-directly to third-party school-management systems. Keep original source files
-and review the imported rows in the Student Registry before relying on them.
 
 ## Deploy one shared app on Render
 

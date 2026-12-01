@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react"
+﻿import { useCallback, useEffect, useRef, useState } from "react"
 
 import {
   ArrowUpRight,
@@ -12,7 +12,6 @@ import {
   CircleDollarSign,
   ClipboardList,
   Eye,
-  FileSpreadsheet,
   GraduationCap,
   IdCard,
   LayoutDashboard,
@@ -53,19 +52,18 @@ import PremiumWorkspace from "./PremiumWorkspace"
 import SchoolCurriculumSetup from "./SchoolCurriculumSetup"
 import SchoolSettings from "./SchoolSettings"
 import RegistrationWorkspace from "./RegistrationWorkspace"
-import DataMigrationWorkspace from "./DataMigrationWorkspace"
 
 import "./AdminDashboard.css"
 import "./PremiumWorkspace.css"
 import AdminDashboardOverview from "./AdminDashboardOverview"
-import "./AdminDashboardStudio.css"
+import "./AdminDashboardRedesign.css"
+import "./AdminDashboardPolish.css"
 
 const navigation = [
   { id: "dashboard", label: "Dashboard", Icon: LayoutDashboard },
   { id: "students", label: "Students", Icon: GraduationCap },
   { id: "staff", label: "Staff", Icon: Users },
   { id: "registry", label: "Registry", Icon: IdCard },
-  { id: "dataMigration", label: "Data migration", Icon: FileSpreadsheet },
   { id: "enrollment", label: "Add record", Icon: Plus },
   { id: "registrationSetup", label: "Registration setup", Icon: ClipboardList },
   { id: "classes", label: "Classes & subjects", Icon: BookOpen },
@@ -227,9 +225,9 @@ export default function AdminDashboard({ school, onLogout, onSchoolUpdated }) {
 const [theme, setTheme] = useState(() => {
   try {
     const savedTheme = window.localStorage.getItem("aceedu-admin-theme")
-    return savedTheme === "dark" ? "dark" : "light"
+    return savedTheme === "light" ? "light" : "dark"
   } catch {
-    return "light"
+    return "dark"
   }
 })
 
@@ -837,11 +835,11 @@ const [theme, setTheme] = useState(() => {
   </span>
   <span>
     <strong>AceEdu</strong>
-    <small>SCHOOL MANAGEMENT</small>
+    <small>Manage Â· Educate Â· Grow</small>
   </span>
 </a>
 
-        <div className="admin-sidebar__label">School workspace</div>
+        <div className="admin-sidebar__label">MVP workspace</div>
         <nav className="admin-nav" aria-label="Admin navigation">
           {navigation.map(({ id, label, Icon }) => (
             <button
@@ -1090,7 +1088,7 @@ const [theme, setTheme] = useState(() => {
         </header>
 
         <div className="admin-content">
-          <div className={`admin-page-heading ${activeView === "dashboard" ? "admin-page-heading--dashboard" : ""}`}>
+          <div className="admin-page-heading">
             <div>
               <p className="admin-eyebrow">
                 {activeView === "dashboard"
@@ -1108,8 +1106,6 @@ const [theme, setTheme] = useState(() => {
                 {activeView === "enrollment" &&
                   "Create and manage student and staff registry entries."}                {activeView === "registrationSetup" &&
                   "Configure, preview, save, and publish the student registration form used by your school."}
-                {activeView === "dataMigration" &&
-                  "Bring existing student records into AceEdu in validated batches."}
                 {activeView === "settings" &&
                   "Manage the school structure and preferences for your workspace."}
                 {activeView === "classes" &&
@@ -1142,7 +1138,6 @@ const [theme, setTheme] = useState(() => {
             {![
               "enrollment",
               "registrationSetup",
-              "dataMigration",
               "settings",
               "classes",
               "academicRecords",
@@ -1646,9 +1641,6 @@ const [theme, setTheme] = useState(() => {
           )}
           {activeView === "registrationSetup" && (
             <RegistrationWorkspace schoolName={school.schoolName} />
-          )}
-          {activeView === "dataMigration" && (
-            <DataMigrationWorkspace classLevels={classLevels} />
           )}
           {activeView === "settings" && (
             <SchoolSettings
