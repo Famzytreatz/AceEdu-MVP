@@ -87,6 +87,122 @@ async function getActiveClassStudents(schoolId, classId) {
   }))
 }
 
+function normalizeSubjectName(name) {
+  return String(name || "")
+    .normalize("NFKC")
+    .trim()
+    .toLocaleLowerCase()
+}
+
+async function eligibleStudentIdsBySubject(schoolId, students, subjects) {
+  const studentIds = students.map((student) => student.id)
+  const eligibleBySubject = new Map(
+    subjects.map((subject) => [
+      normalizeSubjectName(subject.name),
+      new Set(studentIds),
+    ]),
+  )
+  if (!studentIds.length) return eligibleBySubject
+
+  const { data: enrollments, error: enrollmentsError } = await supabase
+    .from("enrollments")
+    .select("id,class_level_id")
+    .eq("school_id", schoolId)
+    .eq("role", "student")
+    .in("id", studentIds)
+  if (enrollmentsError) throw enrollmentsError
+
+  const classLevelIds = [
+    ...new Set(
+      enrollments
+        .map((enrollment) => enrollment.class_level_id)
+        .filter(Boolean)
+        .map(String),
+    ),
+  ]
+  if (!classLevelIds.length) return eligibleBySubject
+
+  const [pathwaysResult, requestsResult] = await Promise.all([
+    supabase
+      .from("school_subject_pathways")
+      .select("class_level_id")
+      .eq("school_id", schoolId)
+      .eq("is_active", true)
+      .in("class_level_id", classLevelIds),
+    supabase
+      .from("student_subject_requests")
+      .select("id,student_id")
+      .eq("school_id", schoolId)
+      .eq("status", "approved")
+      .eq("is_current", true)
+      .in("student_id", studentIds),
+  ])
+  if (pathwaysResult.error) throw pathwaysResult.error
+  if (requestsResult.error) throw requestsResult.error
+
+  const activePathwayLevels = new Set(
+    pathwaysResult.data.map((pathway) => String(pathway.class_level_id)),
+  )
+  const requestById = new Map(
+    requestsResult.data.map((request) => [
+      String(request.id),
+      String(request.student_id),
+    ]),
+  )
+  const selectedSubjectsByStudent = new Map()
+
+  if (requestsResult.data.length) {
+    const { data: items, error: itemsError } = await supabase
+      .from("student_subject_request_items")
+      .select("request_id,subject:school_subject_options(name)")
+      .eq("school_id", schoolId)
+      .in(
+        "request_id",
+        requestsResult.data.map((request) => request.id),
+      )
+    if (itemsError) throw itemsError
+
+    for (const item of items) {
+      const studentId = requestById.get(String(item.request_id))
+      if (!studentId) continue
+      if (!selectedSubjectsByStudent.has(studentId)) {
+        selectedSubjectsByStudent.set(studentId, new Set())
+      }
+      selectedSubjectsByStudent
+        .get(studentId)
+        .add(normalizeSubjectName(item.subject.name))
+    }
+  }
+
+  const classLevelByStudent = new Map(
+    enrollments.map((enrollment) => [
+      String(enrollment.id),
+      enrollment.class_level_id ? String(enrollment.class_level_id) : null,
+    ]),
+  )
+  for (const subject of subjects) {
+    const subjectName = normalizeSubjectName(subject.name)
+    eligibleBySubject.set(
+      subjectName,
+      new Set(
+        students
+          .filter((student) => {
+            const classLevelId = classLevelByStudent.get(student.id)
+            if (!classLevelId || !activePathwayLevels.has(classLevelId)) {
+              return true
+            }
+            return selectedSubjectsByStudent
+              .get(student.id)
+              ?.has(subjectName)
+          })
+          .map((student) => student.id),
+      ),
+    )
+  }
+
+  return eligibleBySubject
+}
+
  
 
 
@@ -241,6 +357,11 @@ export async function getClassAssessments(schoolId, classId, termId) {
   const subjectNames = new Map(
     subjectsResult.data.map((subject) => [String(subject.id), subject.name]),
   )
+  const eligibleStudentsBySubject = await eligibleStudentIdsBySubject(
+    schoolId,
+    students,
+    subjectsResult.data,
+  )
 
   const resultsByAssessment = new Map()
 
@@ -279,6 +400,14 @@ export async function getClassAssessments(schoolId, classId, termId) {
       dueOn: assessment.due_on,
 
       results: resultsByAssessment.get(String(assessment.id)) || [],
+
+      studentIds: [
+        ...(eligibleStudentsBySubject.get(
+          normalizeSubjectName(
+            subjectNames.get(String(assessment.subject_id)) || "",
+          ),
+        ) || []),
+      ],
     })),
 
     students,

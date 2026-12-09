@@ -357,7 +357,8 @@ test("parent login does not authenticate with a matching phone alone", async () 
   assert.match(result.body.error, /sign-in details are incorrect/)
 })
 
-test("parent login rejects an expired setup code before starting a session", async () => {
+test("parent setup password remains usable after its setup timestamp expires", async () => {
+  let started = false
   const result = await postLogin(
     {
       schoolSlug: "bright-future",
@@ -378,15 +379,18 @@ test("parent login rejects an expired setup code before starting a session", asy
           Date.now() - 60_000,
         ).toISOString(),
       }),
-      comparePassword: async () =>
-        assert.fail("Expired setup codes must not be checked as passwords."),
-      startSession: async () =>
-        assert.fail("Expired setup codes must not start a session."),
+      comparePassword: async () => false,
+      findParentStudentAccessPins: async () => ["EXPIRED-SETUP-CODE"],
+      startSession: async () => {
+        started = true
+      },
+      findEntitlement: async () => ({ plan: "premium" }),
     },
   )
 
-  assert.equal(result.status, 401)
-  assert.equal(result.body.code, "PARENT_SETUP_CODE_EXPIRED")
+  assert.equal(result.status, 200)
+  assert.equal(started, true)
+  assert.equal(result.body.member.mustChangePassword, true)
 })
 
 test("shared sign-in rejects accounts outside the student and teacher portals", async () => {

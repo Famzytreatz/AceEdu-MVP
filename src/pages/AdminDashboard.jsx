@@ -1180,7 +1180,7 @@ const [theme, setTheme] = useState(() => {
                   {activeView === "settings" &&
                     "Manage the school structure and preferences for your workspace."}
                 {activeView === "classes" &&
-                  "Organize class levels, subject options, and student approvals."}
+                  "Manage class subjects, SSS pathways, and yearly student promotion."}
                 {activeView === "academicRecords" &&
                   "Review historical academic sessions, class performance, and student progress."}
                 {activeView === "attendance" &&
@@ -1766,8 +1766,8 @@ const [theme, setTheme] = useState(() => {
                         : "Teacher portal"}
                     </h2>
                     <p>
-                      Share one school-specific sign-in address with students
-                      and teachers.
+                      Share the student sign-in page and quick access codes
+                      with your school community.
                     </p>
                   </div>
                 </div>
@@ -1793,10 +1793,33 @@ const [theme, setTheme] = useState(() => {
                   </span>
                 )}
               </div>
+              <div className="admin-portal-access__codes">
+                <strong>Quick access codes</strong>
+                <div>
+                  <span>Teachers</span>
+                  <code>
+                    {school.shortName
+                      ? `${school.shortName}-STAFF`
+                      : "School code unavailable"}
+                  </code>
+                </div>
+                <div>
+                  <span>Parents</span>
+                  <code>
+                    {school.shortName
+                      ? `${school.shortName}-PARENT`
+                      : "School code unavailable"}
+                  </code>
+                </div>
+                <p>
+                  Enter the code in the Student ID box on the shared sign-in
+                  page and press Enter to continue.
+                </p>
+              </div>
               <p className="admin-portal-access__hint">
-                Access requires an active enrollment in this school and the
-                member’s existing school-issued sign-in credentials. Premium
-                access is checked by the server.
+                Teachers use their school-issued access code and password.
+                Parents sign in with their registered phone number and a linked
+                child’s student ID for first-time access.
               </p>
             </section>
           )}
@@ -2477,6 +2500,18 @@ const [theme, setTheme] = useState(() => {
               <Detail label="Email" value={school.adminEmail} />
               <Detail label="Phone" value={school.adminPhone} />
               <Detail label="School" value={school.schoolName} />
+              <Detail
+                label="School portal code"
+                value={school.shortName || "Not configured"}
+              />
+              <Detail
+                label="Teacher sign-in code"
+                value={school.shortName ? `${school.shortName}-STAFF` : "Not configured"}
+              />
+              <Detail
+                label="Parent sign-in code"
+                value={school.shortName ? `${school.shortName}-PARENT` : "Not configured"}
+              />
               <Detail label="School type" value={school.schoolType} />
               <Detail
                 label="Location"

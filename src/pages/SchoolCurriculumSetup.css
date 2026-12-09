@@ -716,3 +716,188 @@
   .school-curriculum__class-tile::before,
   .school-curriculum__subject-row { transition: none; }
 }
+
+.school-curriculum__pathways {
+  display: grid;
+  gap: 1rem;
+}
+
+.school-curriculum__pathway {
+  display: grid;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--admin-line, #e5eaf0);
+  border-radius: .8rem;
+  background: var(--admin-surface, #fff);
+}
+
+.school-curriculum__pathway-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .8rem;
+}
+
+.school-curriculum__pathway-fields label {
+  display: grid;
+  gap: .35rem;
+  color: var(--admin-ink, #33495c);
+  font-size: .75rem;
+  font-weight: 650;
+}
+
+.school-curriculum__pathway-fields label span {
+  color: var(--admin-muted, #718096);
+  font-weight: 400;
+}
+
+.school-curriculum__pathway-fields input {
+  min-width: 0;
+  min-height: 2.55rem;
+  padding: .65rem .7rem;
+  border: 1px solid var(--admin-line, #dce3eb);
+  border-radius: .6rem;
+  color: var(--admin-ink, #24384b);
+  background: var(--admin-surface, #fff);
+}
+
+.school-curriculum__pathway-fields input:focus {
+  border-color: var(--admin-accent);
+  box-shadow: 0 0 0 3px rgba(23, 73, 184, .12);
+  outline: 0;
+}
+
+.school-curriculum__pathway-subjects {
+  display: grid;
+  gap: .55rem;
+  margin: 0;
+  padding: .8rem;
+  border: 1px solid var(--admin-line, #e5eaf0);
+  border-radius: .65rem;
+}
+
+.school-curriculum__pathway-subjects legend {
+  padding: 0 .25rem;
+  color: var(--admin-ink, #33495c);
+  font-size: .76rem;
+  font-weight: 700;
+}
+
+.school-curriculum__pathway-subjects > p {
+  margin: 0;
+  color: var(--admin-muted, #718096);
+  font-size: .76rem;
+}
+
+.school-curriculum__pathway-subject {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .55rem;
+  padding: .25rem 0;
+}
+
+.school-curriculum__pathway-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .75rem;
+}
+
+.admin-app[data-theme="dark"] .school-curriculum__pathway,
+.admin-app[data-theme="dark"] .school-curriculum__pathway-subjects {
+  border-color: #2a3c5a;
+  background: #101f36;
+}
+
+@media (max-width: 600px) {
+  .school-curriculum__pathway-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.school-curriculum__level-picker {
+  display: grid;
+  width: min(100%, 28rem);
+  gap: .4rem;
+  color: var(--admin-ink, #33495c);
+  font-size: .78rem;
+  font-weight: 700;
+}
+
+.school-curriculum__level-picker select {
+  min-height: 2.8rem;
+  padding: .65rem .75rem;
+  border: 1px solid var(--admin-border, #dce3eb);
+  border-radius: .65rem;
+  color: var(--admin-ink, #24384b);
+  background: var(--admin-surface, #fff);
+}
+
+.school-curriculum__tabs {
+  display: flex;
+  gap: .35rem;
+  padding: .3rem;
+  border-bottom: 1px solid var(--admin-border, #e5eaf0);
+}
+
+.school-curriculum__tabs button {
+  min-height: 2.5rem;
+  padding: .55rem .9rem;
+  border: 0;
+  border-radius: .55rem .55rem 0 0;
+  color: var(--admin-muted, #718096);
+  background: transparent;
+  font: inherit;
+  font-size: .78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.school-curriculum__tabs button[aria-selected="true"] {
+  color: var(--admin-accent, #2867e8);
+  background: color-mix(in srgb, var(--admin-accent, #2867e8) 9%, transparent);
+  box-shadow: inset 0 -2px var(--admin-accent, #2867e8);
+}
+
+.school-curriculum__pathway-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: .55rem;
+}
+
+.admin-app[data-theme="dark"] .school-curriculum__level-picker select {
+  border-color: #2a3c5a;
+  color: #e7f0ff;
+  background: #101f36;
+}
+
+.admin-app[data-theme="dark"] .school-curriculum__tabs {
+  border-color: #2a3c5a;
+}
+
+.admin-app[data-theme="dark"] .school-curriculum__tabs button[aria-selected="true"] {
+  color: #9dc4ff;
+  background: rgba(49, 131, 239, .13);
+}
+
+@media (max-width: 600px) {
+  .school-curriculum__subject-row,
+  .school-curriculum__add-subject {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .school-curriculum__subject-row > input,
+  .school-curriculum__add-subject > input,
+  .school-curriculum__subject-row > .admin-outline-button,
+  .school-curriculum__add-subject > .admin-primary-button,
+  .school-curriculum__pathway-actions > button {
+    grid-column: auto;
+  }
+
+  .school-curriculum__pathway-actions {
+    justify-content: flex-start;
+  }
+}

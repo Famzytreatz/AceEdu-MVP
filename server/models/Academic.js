@@ -11,6 +11,22 @@ function mapYear(row) {
   }
 }
 
+export async function promoteSchoolStudents(
+  schoolId,
+  sourceYearId,
+  targetYearId,
+  assignments,
+) {
+  const { data, error } = await supabase.rpc("promote_school_students", {
+    target_school_id: schoolId,
+    source_year_id: sourceYearId,
+    target_year_id: targetYearId,
+    promotion_assignments: assignments,
+  })
+  if (error) throw error
+  return Number(data)
+}
+
 function mapTerm(row) {
   return {
     id: String(row.id),
@@ -26,8 +42,20 @@ function mapClass(row) {
   return {
     id: String(row.id),
     academicYearId: String(row.academic_year_id),
+    classLevelId: row.class_level_id ? String(row.class_level_id) : "",
     name: row.name,
     classTeacherId: row.class_teacher_id ? String(row.class_teacher_id) : null,
+  }
+}
+
+function mapClassLevel(row) {
+  return {
+    id: String(row.id),
+    code: row.code,
+    name: row.nickname || row.name,
+    standardName: row.name,
+    sortOrder: row.sort_order,
+    isActive: row.is_active,
   }
 }
 
@@ -46,6 +74,7 @@ function mapEnrollment(row) {
     fullName: row.full_name,
     designation: row.designation,
     classId: row.class_id ? String(row.class_id) : null,
+    classLevelId: row.class_level_id ? String(row.class_level_id) : "",
   }
 }
 
@@ -58,6 +87,7 @@ export async function getAcademicSetup(schoolId) {
     studentsResult,
     teachersResult,
     rosterResult,
+    classLevelsResult,
   ] =
     await Promise.all([
       supabase
@@ -72,7 +102,7 @@ export async function getAcademicSetup(schoolId) {
         .order("term_number"),
       supabase
         .from("school_classes")
-        .select("id,academic_year_id,name,class_teacher_id")
+        .select("id,academic_year_id,class_level_id,name,class_teacher_id")
         .eq("school_id", schoolId)
         .order("name"),
       supabase
@@ -82,7 +112,7 @@ export async function getAcademicSetup(schoolId) {
         .order("name"),
       supabase
         .from("enrollments")
-        .select("id,full_name,designation,class_id,status")
+        .select("id,full_name,designation,class_id,class_level_id,status")
         .eq("school_id", schoolId)
         .eq("role", "student")
         .order("full_name"),
@@ -97,6 +127,11 @@ export async function getAcademicSetup(schoolId) {
         .from("school_class_students")
         .select("class_id,student_id,is_active")
         .eq("school_id", schoolId),
+      supabase
+        .from("school_class_levels")
+        .select("id,code,name,nickname,sort_order,is_active")
+        .eq("school_id", schoolId)
+        .order("sort_order"),
     ])
 
   for (const result of [
@@ -107,6 +142,7 @@ export async function getAcademicSetup(schoolId) {
     studentsResult,
     teachersResult,
     rosterResult,
+    classLevelsResult,
   ]) {
     if (result.error) throw result.error
   }
@@ -115,6 +151,7 @@ export async function getAcademicSetup(schoolId) {
     academicYears: yearsResult.data.map(mapYear),
     terms: termsResult.data.map(mapTerm),
     classes: classesResult.data.map(mapClass),
+    classLevels: classLevelsResult.data.map(mapClassLevel),
     subjects: subjectsResult.data.map(mapSubject),
     classRosters: rosterResult.data.map((row) => ({
       classId: String(row.class_id),
@@ -156,19 +193,43 @@ export async function setCurrentAcademicYear(schoolId, yearId) {
   if (error) throw error
 }
 
-export async function createSchoolClass(schoolId, { academicYearId, name, classTeacherId }) {
+export async function createSchoolClass(schoolId, { academicYearId, classLevelId, name, classTeacherId }) {
   const { data, error } = await supabase
     .from("school_classes")
     .insert({
       school_id: schoolId,
       academic_year_id: academicYearId,
+      class_level_id: classLevelId,
       name,
       class_teacher_id: classTeacherId || null,
     })
-    .select("id,academic_year_id,name,class_teacher_id")
+    .select("id,academic_year_id,class_level_id,name,class_teacher_id")
     .single()
   if (error) throw error
   return mapClass(data)
+}
+
+export async function updateSchoolClassLevel(schoolId, classId, classLevelId) {
+  const { data, error } = await supabase
+    .from("school_classes")
+    .update({ class_level_id: classLevelId })
+    .eq("school_id", schoolId)
+    .eq("id", classId)
+    .select("id,academic_year_id,class_level_id,name,class_teacher_id")
+    .maybeSingle()
+  if (error) throw error
+  return data ? mapClass(data) : null
+}
+
+export async function findSchoolClassLevel(schoolId, classLevelId) {
+  const { data, error } = await supabase
+    .from("school_class_levels")
+    .select("id")
+    .eq("school_id", schoolId)
+    .eq("id", classLevelId)
+    .maybeSingle()
+  if (error) throw error
+  return data !== null
 }
 
 export async function createSchoolSubject(schoolId, { classId, name, teacherId }) {

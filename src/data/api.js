@@ -113,6 +113,20 @@ export async function getSchoolBySlug(slug) {
   }
 }
 
+export async function getSchoolByShortName(shortName) {
+  const response = await fetch(
+    `/api/schools/short-name/${encodeURIComponent(shortName)}`,
+    { credentials: "same-origin" },
+  )
+  try {
+    const result = await readJson(response)
+    return result.school
+  } catch (error) {
+    if (error.status === 404) return null
+    throw error
+  }
+}
+
 export async function getSchoolCurriculum() {
   const response = await fetch("/api/admin/curriculum", {
     credentials: "same-origin",
@@ -154,6 +168,34 @@ export async function saveClassSubjectRules(id, values) {
     },
   )
   return readJson(response)
+}
+
+export async function saveClassSubjectPathway(classId, pathway) {
+  const isNew = !pathway.id
+  const url = `/api/admin/curriculum/classes/${encodeURIComponent(classId)}/pathways${
+    isNew ? "" : `/${encodeURIComponent(pathway.id)}`
+  }`
+  const response = await fetch(url, {
+    method: isNew ? "POST" : "PUT",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name: pathway.name,
+      description: pathway.description,
+      minimumSubjects: pathway.minimumSubjects,
+      maximumSubjects: pathway.maximumSubjects,
+      subjects: pathway.subjects,
+      isActive: pathway.isActive,
+    }),
+  })
+  return readJson(response)
+}
+
+export async function copySssCurriculumPreset(classLevelId) {
+  return postJson(
+    `/api/admin/curriculum/classes/${encodeURIComponent(classLevelId)}/copy-sss-preset`,
+    {},
+  )
 }
 
 export async function createClassSubject(id, values) {
@@ -203,8 +245,8 @@ export async function getStudentSubjectChoices() {
   return readJson(response)
 }
 
-export async function submitStudentSubjectChoices(subjectIds) {
-  return postJson("/api/portal/student/subjects", { subjectIds })
+export async function submitStudentSubjectChoices(subjectIds, pathwayId = null) {
+  return postJson("/api/portal/student/subjects", { subjectIds, pathwayId })
 }
 
 export function loginPortal(values) {
@@ -396,6 +438,23 @@ export async function setCurrentAcademicYear(yearId) {
 
 export function createSchoolClass(values) {
   return postJson("/api/admin/academic/classes", values)
+}
+
+export async function updateSchoolClassLevel(classId, classLevelId) {
+  const response = await fetch(
+    `/api/admin/academic/classes/${encodeURIComponent(classId)}/level`,
+    {
+      method: "PATCH",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ classLevelId }),
+    },
+  )
+  return readJson(response)
+}
+
+export async function promoteStudents(values) {
+  return postJson("/api/admin/academic/years/promotions", values)
 }
 
 export function createSchoolSubject(classId, values) {

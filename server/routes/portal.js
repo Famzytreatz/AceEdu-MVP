@@ -83,7 +83,6 @@ teacherRouter.use(
 
 parentRouter.use(
   requirePortalMember("parent"),
-  requirePasswordChangeComplete,
   requireEntitlement("parentPortal"),
 )
 
@@ -143,11 +142,13 @@ studentRouter.post(
   "/subjects",
   asyncRoute(async (req, res) => {
     const subjectIds = req.body?.subjectIds
+    const pathwayId = req.body?.pathwayId ?? null
     if (
       !Array.isArray(subjectIds) ||
       subjectIds.length > 50 ||
       subjectIds.some((id) => !isValidDatabaseId(id)) ||
-      new Set(subjectIds.map(String)).size !== subjectIds.length
+      new Set(subjectIds.map(String)).size !== subjectIds.length ||
+      (pathwayId !== null && !isValidDatabaseId(pathwayId))
     ) {
       return res.status(400).json({ error: "Select a valid set of subjects." })
     }
@@ -155,6 +156,7 @@ studentRouter.post(
       const request = await submitStudentSubjectRequest(
         req.portalMember.schoolId,
         req.portalMember.id,
+        pathwayId === null ? null : Number(pathwayId),
         subjectIds.map(Number),
       )
       return res.status(201).json(request)

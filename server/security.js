@@ -94,6 +94,7 @@ export function createRequirePortalMember({
 
         .then(([member, school]) => {
           if (
+            sessionRole !== "parent" &&
             member?.must_change_password &&
             member.initial_password_expires_at &&
             Date.parse(member.initial_password_expires_at) <= Date.now()

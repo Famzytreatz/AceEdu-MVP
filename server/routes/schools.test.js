@@ -15,8 +15,17 @@ test("school resolver returns only public branding, rejects reserved slugs, and 
       adminEmail: "private@example.com",
     }],
   ])
+  const schoolsByShortName = new Map([
+    ["BFA", schools.get("bright-future-80415273906182740519362847051936")],
+  ])
   const app = express()
-  app.use("/api/schools", createSchoolsRouter(async (slug) => schools.get(slug) ?? null))
+  app.use(
+    "/api/schools",
+    createSchoolsRouter(
+      async (slug) => schools.get(slug) ?? null,
+      async (shortName) => schoolsByShortName.get(shortName) ?? null,
+    ),
+  )
   const server = createServer(app)
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve))
 
@@ -34,6 +43,23 @@ test("school resolver returns only public branding, rejects reserved slugs, and 
         logoUrl: "https://cdn.example/logo.png",
       },
     })
+
+    const foundByShortName = await fetch(`${baseUrl}/short-name/bfa`)
+    assert.equal(foundByShortName.status, 200)
+    assert.deepEqual(await foundByShortName.json(), {
+      school: {
+        id: "80415273906182740519362847051936",
+        schoolName: "Bright Future Academy",
+        slug: "bright-future-80415273906182740519362847051936",
+        logoUrl: "https://cdn.example/logo.png",
+      },
+    })
+
+    const invalidShortName = await fetch(`${baseUrl}/short-name/EI1`)
+    assert.equal(invalidShortName.status, 400)
+
+    const unknownShortName = await fetch(`${baseUrl}/short-name/XYZ`)
+    assert.equal(unknownShortName.status, 404)
 
     const unknown = await fetch(`${baseUrl}/unknown-school-9`)
     assert.equal(unknown.status, 404)

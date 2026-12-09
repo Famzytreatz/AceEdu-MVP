@@ -2,9 +2,11 @@ import express from "express"
 
 import {
   createSchoolSubjectOption,
+  copySssCurriculumPreset,
   getSchoolCurriculum,
   listPendingSubjectRequests,
   reviewStudentSubjectRequest,
+  saveSchoolSubjectPathway,
   saveClassSubjectRules,
   updateClassLevel,
   updateSchoolSubjectOption,
@@ -25,6 +27,70 @@ function validateSubjectName(value) {
     throw new Error("Subject name must contain 1 to 100 characters.")
   }
   return value.trim()
+}
+
+function validatePathwayBody(body, existingId = null) {
+  const allowedKeys = [
+    "name",
+    "description",
+    "minimumSubjects",
+    "maximumSubjects",
+    "subjects",
+    "isActive",
+  ]
+  if (
+    !isObject(body) ||
+    Object.keys(body).some((key) => !allowedKeys.includes(key)) ||
+    typeof body.name !== "string" ||
+    !body.name.trim() ||
+    body.name.trim().length > 80 ||
+    (body.description !== undefined &&
+      (typeof body.description !== "string" ||
+        body.description.length > 300)) ||
+    !Number.isInteger(body.minimumSubjects) ||
+    body.minimumSubjects < 0 ||
+    body.minimumSubjects > 50 ||
+    !Number.isInteger(body.maximumSubjects) ||
+    body.maximumSubjects < 1 ||
+    body.maximumSubjects > 50 ||
+    body.minimumSubjects > body.maximumSubjects ||
+    !Array.isArray(body.subjects) ||
+    body.subjects.length > 50 ||
+    typeof body.isActive !== "boolean"
+  ) {
+    return null
+  }
+
+  const subjects = []
+  const seen = new Set()
+  for (const subject of body.subjects) {
+    if (
+      !isObject(subject) ||
+      Object.keys(subject).some(
+        (key) => !["subjectId", "isCompulsory"].includes(key),
+      ) ||
+      !isValidDatabaseId(subject.subjectId) ||
+      typeof subject.isCompulsory !== "boolean" ||
+      seen.has(String(subject.subjectId))
+    ) {
+      return null
+    }
+    seen.add(String(subject.subjectId))
+    subjects.push({
+      subjectId: String(subject.subjectId),
+      isCompulsory: subject.isCompulsory,
+    })
+  }
+
+  return {
+    id: existingId,
+    name: body.name.trim(),
+    description: body.description?.trim() || "",
+    minimumSubjects: body.minimumSubjects,
+    maximumSubjects: body.maximumSubjects,
+    subjects,
+    isActive: body.isActive,
+  }
 }
 
 router.get(
@@ -93,6 +159,70 @@ router.patch(
     } catch (error) {
       if (error?.code === "22023") {
         return res.status(400).json({ error: error.message })
+      }
+      throw error
+    }
+  }),
+)
+
+router.post(
+  "/classes/:classId/pathways",
+  asyncRoute(async (req, res) => {
+    if (!isValidDatabaseId(req.params.classId)) {
+      return res.status(400).json({ error: "Class ID is invalid." })
+    }
+    const pathway = validatePathwayBody(req.body)
+    if (!pathway) {
+      return res.status(400).json({ error: "Pathway settings are invalid." })
+    }
+    try {
+      const saved = await saveSchoolSubjectPathway(
+        req.session.schoolId,
+        Number(req.params.classId),
+        pathway,
+      )
+      return res.status(201).json({ pathway: saved })
+    } catch (error) {
+      if (error?.code === "22023") {
+        return res.status(400).json({ error: error.message })
+      }
+      if (error?.code === "23505") {
+        return res.status(409).json({ error: "A pathway with that name already exists for this class." })
+      }
+      throw error
+    }
+  }),
+)
+
+router.put(
+  "/classes/:classId/pathways/:pathwayId",
+  asyncRoute(async (req, res) => {
+    if (
+      !isValidDatabaseId(req.params.classId) ||
+      !isValidDatabaseId(req.params.pathwayId)
+    ) {
+      return res.status(400).json({ error: "Pathway ID is invalid." })
+    }
+    const pathway = validatePathwayBody(req.body, req.params.pathwayId)
+    if (!pathway) {
+      return res.status(400).json({ error: "Pathway settings are invalid." })
+    }
+    try {
+      const saved = await saveSchoolSubjectPathway(
+        req.session.schoolId,
+        Number(req.params.classId),
+        pathway,
+      )
+      return res.json({ pathway: saved })
+    } catch (error) {
+      if (error?.code === "22023") {
+        return res.status(400).json({ error: error.message })
+      }
+      if (error?.code === "23505") {
+        return res.status(409).json({ error: "A pathway with that name already exists for this class." })
+      }
+      if (error?.code === "P0002") {
+        return res.status(404).json({ error: "Pathway not found." })
       }
       throw error
     }
@@ -187,6 +317,27 @@ router.patch(
     )
     if (!subject) return res.status(404).json({ error: "Subject not found." })
     return res.json({ subject })
+  }),
+)
+
+router.post(
+  "/classes/:classId/copy-sss-preset",
+  asyncRoute(async (req, res) => {
+    if (!isValidDatabaseId(req.params.classId)) {
+      return res.status(400).json({ error: "Class level ID is invalid." })
+    }
+    try {
+      const copiedLevels = await copySssCurriculumPreset(
+        req.session.schoolId,
+        Number(req.params.classId),
+      )
+      return res.json({ copiedLevels })
+    } catch (error) {
+      if (error?.code === "22023") {
+        return res.status(400).json({ error: error.message })
+      }
+      throw error
+    }
   }),
 )
 

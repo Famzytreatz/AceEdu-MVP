@@ -198,6 +198,18 @@ export async function findSchoolBySlug(slug) {
   return school ? publicSchoolFromRow(school) : null
 }
 
+export async function findSchoolByShortName(shortName) {
+  const { data, error } = await supabase
+    .from("schools")
+    .select("public_school_id,school_name,slug,logo_url")
+    .eq("short_name", shortName)
+    .maybeSingle()
+
+  if (error) throw error
+
+  return data ? publicSchoolFromRow(data) : null
+}
+
 export async function findSchoolLoginIdentityBySlug(slug) {
   const { data, error } = await supabase
 

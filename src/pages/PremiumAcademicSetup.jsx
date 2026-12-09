@@ -5,13 +5,86 @@ import {
   createSchoolClass,
   createSchoolSubject,
   getAcademicSetup,
+  promoteStudents,
   setCurrentAcademicYear,
+  updateSchoolClassLevel,
 } from "../data/api"
 import { BookOpen, CalendarDays, GraduationCap, Users } from "lucide-react"
 import LoadingSpinner from "../components/ui/LoadingSpinner"
 import "./PremiumAcademicSetup.css"`r`nimport "./PremiumAcademicSetupPolish.css"
 
 const emptyYear = { name: "", startsOn: "", endsOn: "", termCount: "3" }
+
+function buildPromotionGroups(data, sourceYearId, targetYearId, selections) {
+  const activeLevelList = data.classLevels
+    .filter((level) => level.isActive)
+    .sort((left, right) => left.sortOrder - right.sortOrder)
+  const studentsById = new Map(
+    data.students.map((student) => [student.id, student]),
+  )
+
+  return data.classes
+    .filter((schoolClass) => schoolClass.academicYearId === sourceYearId)
+    .map((schoolClass) => {
+      const rosterStudents = data.classRosters
+        .filter(
+          (entry) => entry.classId === schoolClass.id && entry.isActive,
+        )
+        .map((entry) => studentsById.get(entry.studentId))
+        .filter((student) => student?.status === "Active")
+      const rosterLevelIds = [
+        ...new Set(
+          rosterStudents
+            .map((student) => student.classLevelId)
+            .filter(Boolean),
+        ),
+      ]
+      const classLevelId =
+        schoolClass.classLevelId ||
+        (rosterLevelIds.length === 1 ? rosterLevelIds[0] : "")
+      const classLevel = activeLevelList.find(
+        (level) => level.id === classLevelId,
+      )
+      const nextLevel = classLevel
+        ? activeLevelList.find((level) => level.sortOrder > classLevel.sortOrder)
+        : null
+      const targetClasses = nextLevel
+        ? data.classes.filter(
+            (item) =>
+              item.academicYearId === targetYearId &&
+              item.classLevelId === nextLevel.id,
+          )
+        : []
+      const selection = selections[schoolClass.id] || {}
+      const eligibleStudents = rosterStudents.filter(
+        (student) => student.classLevelId === classLevelId,
+      )
+      const selectedStudentIds = selection.studentIds
+        ? selection.studentIds.filter((id) =>
+            eligibleStudents.some((student) => student.id === id),
+          )
+        : eligibleStudents.map((student) => student.id)
+      const selectedDestinationClass = targetClasses.find(
+        (item) => item.id === selection.targetClassId,
+      )
+
+      return {
+        sourceClass: schoolClass,
+        classLevel,
+        nextLevel,
+        targetClasses,
+        students: rosterStudents,
+        eligibleStudents,
+        selectedStudentIds,
+        targetClassId:
+          selectedDestinationClass?.id ||
+          targetClasses.find((item) => item.name === schoolClass.name)?.id ||
+          targetClasses[0]?.id ||
+          "",
+      }
+    })
+    .filter((group) => group.students.length > 0)
+}
 
 export default function PremiumAcademicSetup({
   classOnly = false,
@@ -22,6 +95,7 @@ export default function PremiumAcademicSetup({
     academicYears: [],
     terms: [],
     classes: [],
+    classLevels: [],
     classRosters: [],
     subjects: [],
     students: [],
@@ -34,9 +108,11 @@ export default function PremiumAcademicSetup({
   const [yearForm, setYearForm] = useState(emptyYear)
   const [classForm, setClassForm] = useState({
     academicYearId,
+    classLevelId: "",
     name: "",
     classTeacherId: "",
   })
+  const [classLevelAssignments, setClassLevelAssignments] = useState({})
   const [subjectForm, setSubjectForm] = useState({
     classId: "",
     name: "",
@@ -44,6 +120,8 @@ export default function PremiumAcademicSetup({
   })
   const [rosterClassId, setRosterClassId] = useState("")
   const [studentIds, setStudentIds] = useState([])
+  const [promotionFromYearId, setPromotionFromYearId] = useState("")
+  const [promotionSelections, setPromotionSelections] = useState({})
   const availableYears = classOnly
     ? data.academicYears.filter((year) => year.id === academicYearId)
     : data.academicYears
@@ -52,6 +130,35 @@ export default function PremiumAcademicSetup({
         (schoolClass) => schoolClass.academicYearId === academicYearId,
       )
     : data.classes
+  const currentAcademicYear = data.academicYears.find((year) => year.isCurrent)
+  const sourceAcademicYear = data.academicYears.find(
+    (year) => year.id === promotionFromYearId,
+  )
+  const promotionGroups =
+    !classOnly && currentAcademicYear && sourceAcademicYear
+      ? buildPromotionGroups(
+          data,
+          sourceAcademicYear.id,
+          currentAcademicYear.id,
+          promotionSelections,
+        )
+      : []
+  const hasUnmappedPromotions = promotionGroups.some(
+    (group) =>
+      !group.classLevel ||
+      group.students.some(
+        (student) => student.classLevelId !== group.classLevel.id,
+      ) ||
+      (group.nextLevel &&
+        (!group.targetClasses.length || !group.targetClassId)),
+  )
+  const hasPromotionCandidates = promotionGroups.some(
+    (group) =>
+      group.classLevel &&
+      group.nextLevel &&
+      group.targetClassId &&
+      group.selectedStudentIds.length > 0,
+  )
 
   async function refresh() {
     setLoading(true)
@@ -59,6 +166,14 @@ export default function PremiumAcademicSetup({
     try {
       const result = await getAcademicSetup()
       setData(result)
+      setClassLevelAssignments(
+        Object.fromEntries(
+          result.classes.map((schoolClass) => [
+            schoolClass.id,
+            schoolClass.classLevelId,
+          ]),
+        ),
+      )
       setClassForm((current) => ({
         ...current,
         academicYearId:
@@ -67,7 +182,25 @@ export default function PremiumAcademicSetup({
           result.academicYears.find((year) => year.isCurrent)?.id ||
           result.academicYears[0]?.id ||
           "",
+        classLevelId:
+          current.classLevelId ||
+          result.classLevels.find((level) => level.isActive)?.id ||
+          "",
       }))
+      setPromotionFromYearId((current) => {
+        const activeYear = result.academicYears.find((year) => year.isCurrent)
+        const previousYears = result.academicYears
+          .filter(
+            (year) =>
+              !year.isCurrent &&
+              activeYear &&
+              year.startsOn < activeYear.startsOn,
+          )
+          .sort((left, right) => right.startsOn.localeCompare(left.startsOn))
+        return previousYears.some((year) => year.id === current)
+          ? current
+          : previousYears[0]?.id || ""
+      })
       setSubjectForm((current) => ({
         ...current,
         classId:
@@ -129,8 +262,12 @@ export default function PremiumAcademicSetup({
     setError("")
     setNotice("")
     try {
-      await action()
-      setNotice(successMessage)
+      const result = await action()
+      setNotice(
+        typeof successMessage === "function"
+          ? successMessage(result)
+          : successMessage,
+      )
       await refresh()
       onSaved?.()
     } catch (submitError) {
@@ -269,6 +406,18 @@ export default function PremiumAcademicSetup({
               <option value={year.id} key={year.id}>{year.name}{year.isCurrent ? " Â· Current" : ""}</option>
             ))}
           </select>
+          <label htmlFor="class-level">Class level</label>
+          <select
+            id="class-level"
+            required
+            value={classForm.classLevelId}
+            onChange={(event) => setClassForm({ ...classForm, classLevelId: event.target.value })}
+          >
+            <option value="">Select a class level</option>
+            {data.classLevels.filter((level) => level.isActive).map((level) => (
+              <option value={level.id} key={level.id}>{level.name}</option>
+            ))}
+          </select>
           <label htmlFor="class-name">Class name</label>
           <input
             id="class-name"
@@ -289,7 +438,7 @@ export default function PremiumAcademicSetup({
               <option value={teacher.id} key={teacher.id}>{teacher.fullName}</option>
             ))}
           </select>
-          <button className="admin-primary-button" type="submit" disabled={pending || !data.academicYears.length}>
+          <button className="admin-primary-button" type="submit" disabled={pending || !data.academicYears.length || !data.classLevels.some((level) => level.isActive)}>
             Create class
           </button>
         </form>
@@ -396,6 +545,233 @@ export default function PremiumAcademicSetup({
         </form>
       </div>
 
+      {!classOnly && (
+        <section className="admin-panel premium-academic__promotion">
+          <header className="premium-academic__promotion-heading">
+            <div>
+              <p className="admin-eyebrow">NEW ACADEMIC YEAR</p>
+              <h3>Review student promotion</h3>
+              <p>
+                Map each previous-year section to a section in the current
+                year. Review the roster, then confirm to advance selected
+                students one class level.
+              </p>
+            </div>
+            {currentAcademicYear && (
+              <span className="premium-academic__current">
+                Destination: {currentAcademicYear.name}
+              </span>
+            )}
+          </header>
+
+          {currentAcademicYear ? (
+            <>
+              <label className="premium-academic__promotion-year">
+                Promote students from
+                <select
+                  value={promotionFromYearId}
+                  onChange={(event) => {
+                    setPromotionFromYearId(event.target.value)
+                    setPromotionSelections({})
+                  }}
+                >
+                  <option value="">Select a previous year</option>
+                  {data.academicYears
+                    .filter(
+                      (year) =>
+                        !year.isCurrent &&
+                        year.startsOn < currentAcademicYear.startsOn,
+                    )
+                    .map((year) => (
+                      <option value={year.id} key={year.id}>
+                        {year.name}
+                      </option>
+                    ))}
+                </select>
+              </label>
+
+              {sourceAcademicYear && promotionGroups.length === 0 && (
+                <p className="premium-academic__empty">
+                  No active student rosters were found in {sourceAcademicYear.name}.
+                </p>
+              )}
+
+              {promotionGroups.map((group) => {
+                const selectedIds = new Set(group.selectedStudentIds)
+                return (
+                  <article
+                    className="premium-academic__promotion-group"
+                    key={group.sourceClass.id}
+                  >
+                    <div className="premium-academic__promotion-summary">
+                      <div>
+                        <strong>{group.sourceClass.name}</strong>
+                        <span>
+                          {group.classLevel
+                            ? `${group.classLevel.name}${group.nextLevel ? ` → ${group.nextLevel.name}` : " · Final configured level"}`
+                            : "Class level must be set before promotion"}
+                        </span>
+                      </div>
+                      {group.nextLevel && group.targetClasses.length > 0 && (
+                        <label>
+                          Destination section
+                          <select
+                            value={group.targetClassId}
+                            onChange={(event) =>
+                              setPromotionSelections((current) => ({
+                                ...current,
+                                [group.sourceClass.id]: {
+                                  ...current[group.sourceClass.id],
+                                  targetClassId: event.target.value,
+                                },
+                              }))
+                            }
+                          >
+                            <option value="">Select a section</option>
+                            {group.targetClasses.map((schoolClass) => (
+                              <option value={schoolClass.id} key={schoolClass.id}>
+                                {schoolClass.name}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      )}
+                    </div>
+
+                    {!group.classLevel && (
+                      <p className="premium-academic__promotion-warning">
+                        Assign this section a grade level using the class list
+                        below before confirming promotion.
+                      </p>
+                    )}
+                    {group.classLevel &&
+                      group.students.some(
+                        (student) =>
+                          student.classLevelId !== group.classLevel.id,
+                      ) && (
+                        <p className="premium-academic__promotion-warning">
+                          Some roster students have a different grade level
+                          from this section. Correct the class level or roster
+                          assignment before confirming.
+                        </p>
+                      )}
+                    {group.nextLevel && group.targetClasses.length === 0 && (
+                      <p className="premium-academic__promotion-warning">
+                        Create a {group.nextLevel.name} section in the current
+                        year and assign its grade level before confirming.
+                      </p>
+                    )}
+                    {!group.nextLevel && group.classLevel && (
+                      <p className="premium-academic__promotion-warning">
+                        No next grade level is configured. These students are
+                        excluded from automatic promotion and remain available
+                        for separate graduation or placement handling.
+                      </p>
+                    )}
+
+                    {group.nextLevel && (
+                      <details className="premium-academic__promotion-roster">
+                        <summary>
+                          Review students ({group.selectedStudentIds.length} of{" "}
+                          {group.students.length} selected)
+                        </summary>
+                        <div>
+                          {group.students.map((student) => {
+                            const eligible =
+                              student.classLevelId === group.classLevel?.id
+                            return (
+                              <label
+                                className="premium-academic__promotion-student"
+                                key={student.id}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={selectedIds.has(student.id)}
+                                  disabled={!eligible || pending}
+                                  onChange={(event) =>
+                                    setPromotionSelections((current) => {
+                                      const previous =
+                                        current[group.sourceClass.id] || {}
+                                      const selected = new Set(
+                                        previous.studentIds ||
+                                          group.eligibleStudents.map(
+                                            (item) => item.id,
+                                          ),
+                                      )
+                                      if (event.target.checked) {
+                                        selected.add(student.id)
+                                      } else {
+                                        selected.delete(student.id)
+                                      }
+                                      return {
+                                        ...current,
+                                        [group.sourceClass.id]: {
+                                          ...previous,
+                                          studentIds: [...selected],
+                                        },
+                                      }
+                                    })
+                                  }
+                                />
+                                <span>{student.fullName}</span>
+                                {!eligible && (
+                                  <small>Grade level mismatch</small>
+                                )}
+                              </label>
+                            )
+                          })}
+                        </div>
+                      </details>
+                    )}
+                  </article>
+                )
+              })}
+
+              <button
+                className="admin-primary-button"
+                type="button"
+                disabled={
+                  pending ||
+                  !sourceAcademicYear ||
+                  !hasPromotionCandidates ||
+                  hasUnmappedPromotions
+                }
+                onClick={() =>
+                  void submit(
+                    () =>
+                      promoteStudents({
+                        sourceYearId: sourceAcademicYear.id,
+                        targetYearId: currentAcademicYear.id,
+                        assignments: promotionGroups
+                          .filter(
+                            (group) =>
+                              group.nextLevel &&
+                              group.targetClassId &&
+                              group.selectedStudentIds.length > 0,
+                          )
+                          .map((group) => ({
+                            sourceClassId: group.sourceClass.id,
+                            targetClassId: group.targetClassId,
+                            studentIds: group.selectedStudentIds,
+                          })),
+                      }),
+                    ({ promoted }) =>
+                      `${promoted} students promoted into ${currentAcademicYear.name}.`,
+                  )
+                }
+              >
+                Review and confirm promotion
+              </button>
+            </>
+          ) : (
+            <p className="premium-academic__empty">
+              Set the new academic year as current after creating its sections.
+              Promotion review will then be available here.
+            </p>
+          )}
+        </section>
+      )}
+
       <section className="admin-panel premium-academic__saved">
         <div className="premium-academic__saved-heading">
           <div>
@@ -440,6 +816,44 @@ export default function PremiumAcademicSetup({
             <span>{data.academicYears.find((year) => year.id === schoolClass.academicYearId)?.name}</span>
             <span>{data.subjects.filter((subject) => subject.classId === schoolClass.id).map((subject) => subject.name).join(", ") || "No subjects yet"}</span>
             <span>{data.classRosters.filter((entry) => entry.classId === schoolClass.id).length} students</span>
+            <form
+              className="premium-academic__class-level"
+              onSubmit={(event) => {
+                event.preventDefault()
+                const classLevelId = classLevelAssignments[schoolClass.id]
+                if (!classLevelId) return
+                void submit(
+                  () => updateSchoolClassLevel(schoolClass.id, classLevelId),
+                  `${schoolClass.name} class level saved.`,
+                )
+              }}
+            >
+              <label>
+                Grade level
+                <select
+                  required
+                  value={classLevelAssignments[schoolClass.id] || ""}
+                  onChange={(event) =>
+                    setClassLevelAssignments((current) => ({
+                      ...current,
+                      [schoolClass.id]: event.target.value,
+                    }))
+                  }
+                >
+                  <option value="">Select a grade level</option>
+                  {data.classLevels.map((level) => (
+                    <option value={level.id} key={level.id}>{level.name}</option>
+                  ))}
+                </select>
+              </label>
+              <button
+                className="admin-outline-button"
+                type="submit"
+                disabled={pending || !classLevelAssignments[schoolClass.id]}
+              >
+                Save level
+              </button>
+            </form>
           </article>
         ))}
         {!availableYears.length && !availableClasses.length && (

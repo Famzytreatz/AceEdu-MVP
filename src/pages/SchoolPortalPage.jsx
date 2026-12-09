@@ -14,7 +14,6 @@ import {
   GraduationCap,
   Link2,
   Megaphone,
-  Heart,
   LoaderCircle,
   LogOut,
   Paperclip,
@@ -33,6 +32,7 @@ import {
   deleteTeacherClassroomPost,
   getParentPortalDashboard,
   getPortalMember,
+  getSchoolByShortName,
   getStudentClassroom,
   getStudentPortalDashboard,
   getStudentPortalExams,
@@ -1764,303 +1764,361 @@ function ParentDashboard({ dashboard }) {
     }
   }
 
+  const selectedChild =
+    dashboard.children.find((child) => child.id === selectedChildId) ||
+    dashboard.children[0]
+  const child = selectedChild?.dashboard
+  const attendanceRate = child?.attendance.total
+    ? Math.round(
+        ((child.attendance.present + child.attendance.late) /
+          child.attendance.total) *
+          100,
+      )
+    : null
+  const publishedResults =
+    child?.assessments.filter(
+      (item) => item.score !== null && item.score !== undefined,
+    ) || []
+
   return (
     <div className="school-portal__parent">
-      <section className="school-portal__parent-hero">
+      <section className="school-portal__parent-hero" id="parent-overview">
         <div>
-          <p className="school-portal__eyebrow">PARENT PORTAL</p>
+          <p className="school-portal__eyebrow">YOUR FAMILY DASHBOARD</p>
           <h1>Welcome, {dashboard.profile.fullName}</h1>
-          <p>Follow your children's attendance, results and school updates in one connected place.</p>
+          <p>
+            Stay close to your children’s learning, attendance and school life
+            with everything together in one place.
+          </p>
         </div>
-        <span>
-          <Users size={20} />
-          {dashboard.children.length} linked {dashboard.children.length === 1 ? "child" : "children"}
-        </span>
+        <div className="school-portal__parent-hero-count">
+          <span><Users size={19} /></span>
+          <div>
+            <strong>{dashboard.children.length}</strong>
+            <small>
+              linked {dashboard.children.length === 1 ? "child" : "children"}
+            </small>
+          </div>
+        </div>
       </section>
 
       {dashboard.children.length > 1 && (
-        <nav className="school-portal__parent-children" aria-label="Choose a child">
-          {dashboard.children.map((child) => (
-            <button
-              type="button"
-              key={child.id}
-              className={selectedChildId === child.id ? "is-active" : ""}
-              onClick={() => setSelectedChildId(child.id)}
-            >
-              <span>
-                {child.fullName
-                  .split(/\s+/)
-                  .slice(0, 2)
-                  .map((part) => part[0])
-                  .join("")
-                  .toUpperCase()}
-              </span>
-              <b>{child.fullName}</b>
-            </button>
-          ))}
-        </nav>
-      )}
-
-      {dashboard.children.length ? (
-        (() => {
-          const selectedChild =
-            dashboard.children.find((child) => child.id === selectedChildId) ||
-            dashboard.children[0]
-          const child = selectedChild.dashboard
-          const attendanceRate = child.attendance.total
-            ? Math.round(
-                ((child.attendance.present + child.attendance.late) /
-                  child.attendance.total) *
-                  100,
-              )
-            : null
-          const publishedResults = child.assessments.filter(
-            (item) => item.score !== null && item.score !== undefined,
-          )
-
-          return (
-            <>
-              <section className="school-portal__parent-profile">
-                <div className="school-portal__parent-profile-avatar">
-                  {selectedChild.fullName
+        <section className="school-portal__parent-family">
+          <div className="school-portal__parent-section-heading">
+            <div>
+              <p className="school-portal__eyebrow">FAMILY</p>
+              <h2>Choose a child</h2>
+            </div>
+            <span>{dashboard.children.length} linked profiles</span>
+          </div>
+          <nav
+            className="school-portal__parent-children"
+            aria-label="Choose a child"
+          >
+            {dashboard.children.map((linkedChild) => (
+              <button
+                type="button"
+                key={linkedChild.id}
+                className={selectedChildId === linkedChild.id ? "is-active" : ""}
+                aria-pressed={selectedChildId === linkedChild.id}
+                onClick={() => setSelectedChildId(linkedChild.id)}
+              >
+                <span>
+                  {linkedChild.fullName
                     .split(/\s+/)
                     .slice(0, 2)
                     .map((part) => part[0])
                     .join("")
                     .toUpperCase()}
-                </div>
-                <div>
-                  <p>SELECTED CHILD</p>
-                  <h2>{selectedChild.fullName}</h2>
-                  <span>
-                    {child.schoolClass?.name || "Class not assigned"}
-                    {child.schoolClass?.academicYear
-                      ? ` · ${child.schoolClass.academicYear}`
-                      : ""}
-                  </span>
-                </div>
-              </section>
+                </span>
+                <b>{linkedChild.fullName}</b>
+                <ChevronRight size={16} aria-hidden="true" />
+              </button>
+            ))}
+          </nav>
+        </section>
+      )}
 
-              <div className="school-portal__stats school-portal__parent-stats">
-                <article className="school-portal__stat">
-                  <span><CalendarCheck size={18} /></span>
-                  <small>Attendance</small>
-                  <strong>{attendanceRate === null ? "—" : `${attendanceRate}%`}</strong>
-                </article>
-                <article className="school-portal__stat">
-                  <span><GraduationCap size={18} /></span>
-                  <small>Published results</small>
-                  <strong>{publishedResults.length}</strong>
-                </article>
-                <article className="school-portal__stat">
-                  <span><BookOpen size={18} /></span>
-                  <small>Subjects</small>
-                  <strong>{child.subjects?.length || 0}</strong>
-                </article>
-              </div>
+      <nav className="school-portal__parent-nav" aria-label="Parent portal sections">
+        <a href="#parent-overview">Overview</a>
+        <a href="#parent-results">Academic results</a>
+        <a href="#parent-updates">School updates</a>
+      </nav>
 
-              <section className="school-portal__panel school-portal__parent-results-panel">
-                <div className="school-portal__panel-heading">
-                  <div>
-                    <GraduationCap size={18} />
-                    <h2>{selectedChild.fullName}'s results</h2>
-                  </div>
-                  <span>{publishedResults.length} published</span>
-                </div>
-                {child.assessments.length ? (
-                  <div className="school-portal__table-wrap">
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>Assessment</th>
-                          <th>Subject</th>
-                          <th>Score</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {child.assessments.map((assessment) => (
-                          <tr key={assessment.id}>
-                            <td>
-                              <strong>{assessment.title}</strong>
-                              <small>{assessment.type || "Assessment"}</small>
-                            </td>
-                            <td>{assessment.subjectName || assessment.subject || "—"}</td>
-                            <td>
-                              {assessment.score == null
-                                ? "Pending"
-                                : `${assessment.score} / ${assessment.maximumScore}`}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                ) : (
-                  <p className="school-portal__empty">
-                    No results have been published for this student yet.
-                  </p>
-                )}
-              </section>
-            </>
-          )
-        })()
+      {selectedChild && child ? (
+        <section className="school-portal__parent-overview">
+          <div className="school-portal__parent-profile">
+            <div className="school-portal__parent-profile-avatar">
+              {selectedChild.fullName
+                .split(/\s+/)
+                .slice(0, 2)
+                .map((part) => part[0])
+                .join("")
+                .toUpperCase()}
+            </div>
+            <div>
+              <p>STUDENT PROFILE</p>
+              <h2>{selectedChild.fullName}</h2>
+              <span>
+                {child.schoolClass?.name || "Class not assigned"}
+                {child.schoolClass?.academicYear
+                  ? ` · ${child.schoolClass.academicYear}`
+                  : ""}
+              </span>
+            </div>
+            <span className="school-portal__parent-profile-mark">
+              <ShieldCheck size={16} /> School linked
+            </span>
+          </div>
+
+          <div className="school-portal__stats school-portal__parent-stats">
+            <article className="school-portal__stat">
+              <span><CalendarCheck size={18} /></span>
+              <small>Attendance rate</small>
+              <strong>{attendanceRate === null ? "—" : `${attendanceRate}%`}</strong>
+            </article>
+            <article className="school-portal__stat">
+              <span><GraduationCap size={18} /></span>
+              <small>Published results</small>
+              <strong>{publishedResults.length}</strong>
+            </article>
+            <article className="school-portal__stat">
+              <span><BookOpen size={18} /></span>
+              <small>Enrolled subjects</small>
+              <strong>{child.subjects?.length || 0}</strong>
+            </article>
+          </div>
+        </section>
       ) : (
-        <section className="school-portal__panel">
-          <p className="school-portal__empty">
-            No active student records are currently linked to this account.
-            Contact the school office if this seems incorrect.
+        <section className="school-portal__panel school-portal__parent-empty">
+          <span><Users size={21} /></span>
+          <h2>No linked student profiles yet</h2>
+          <p>
+            Contact the school office to confirm that your child’s account is
+            connected to this parent profile.
           </p>
         </section>
       )}
-      <section className="school-portal__panel school-portal__parent-feed">
-        <div className="school-portal__panel-heading">
-          <div>
-            <Megaphone size={18} />
-            <h2>School updates</h2>
-          </div>
-          <span>Announcements, events & newsletters</span>
-        </div>
-        {dashboard.announcements.length ? (
-          dashboard.announcements.map((item) => (
-            <article key={item.id}>
-              <span className="school-portal__parent-feed-icon">
-                <Megaphone size={16} />
-              </span>
-              <div>
-                <small>
-                  {item.type} · {new Date(item.createdAt).toLocaleDateString()}
-                  {item.eventDate ? ` · ${item.eventDate}` : ""}
-                </small>
-                <h3>{item.title}</h3>
-                <p>{item.body}</p>
+
+      <div className="school-portal__parent-layout">
+        <div className="school-portal__parent-primary">
+          {selectedChild && child && (
+            <section
+              className="school-portal__panel school-portal__parent-results-panel"
+              id="parent-results"
+            >
+              <div className="school-portal__panel-heading">
+                <div>
+                  <GraduationCap size={18} />
+                  <h2>Academic results</h2>
+                </div>
+                <span>{publishedResults.length} published</span>
               </div>
-            </article>
-          ))
-        ) : (
-          <p className="school-portal__empty">
-            School announcements and event notices will appear here.
-          </p>
-        )}
-      </section>
-      <section className="school-portal__panel school-portal__parent-feed">
-        <div className="school-portal__panel-heading">
-          <div>
-            <BookOpenCheck size={18} />
-            <h2>Classroom updates</h2>
-          </div>
-          <span>Posts from linked students’ teachers</span>
-        </div>
-        {dashboard.classroomPosts.length ? (
-          dashboard.classroomPosts.map((post) => (
-            <article key={post.id}>
-              <span className="school-portal__parent-feed-icon">
-                <FileText size={16} />
-              </span>
+              <p className="school-portal__parent-panel-intro">
+                {selectedChild.fullName}’s latest recorded assessments.
+              </p>
+              {child.assessments.length ? (
+                <div className="school-portal__table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Assessment</th>
+                        <th>Subject</th>
+                        <th>Score</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {child.assessments.map((assessment) => (
+                        <tr key={assessment.id}>
+                          <td>
+                            <strong>{assessment.title}</strong>
+                            <small>{assessment.type || "Assessment"}</small>
+                          </td>
+                          <td>{assessment.subjectName || assessment.subject || "—"}</td>
+                          <td>
+                            {assessment.score == null
+                              ? "Pending"
+                              : `${assessment.score} / ${assessment.maximumScore}`}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <p className="school-portal__empty">
+                  No results have been published for this student yet.
+                </p>
+              )}
+            </section>
+          )}
+
+          <section className="school-portal__panel school-portal__parent-feed">
+            <div className="school-portal__panel-heading">
               <div>
-                <small>
-                  {post.author} · {post.type.replace("_", " ")} ·{" "}
-                  {new Date(post.createdAt).toLocaleDateString()}
-                </small>
-                <h3>{post.title}</h3>
-                {post.contentBody && <p>{post.contentBody}</p>}
-                {post.subject && <small>{post.subject}</small>}
+                <BookOpenCheck size={18} />
+                <h2>Classroom updates</h2>
               </div>
-            </article>
-          ))
-        ) : (
-          <p className="school-portal__empty">
-            Teacher lessons, assignments and class notices will appear here.
-          </p>
-        )}
-      </section>
-      <p className="school-portal__parent-privacy">
-        <ShieldCheck size={15} /> Student records shown here are limited to
-        links verified by your school.
-      </p>
-      <details className="school-portal__panel school-portal__parent-settings">
-        <summary>
-          <span>
-            <ShieldCheck size={17} />
-            <span>
-              <strong>Account settings</strong>
-              <small>Update your parent portal password</small>
-            </span>
-          </span>
-          <span aria-hidden="true">+</span>
-        </summary>
-        <form
-          className="school-portal__parent-password-form"
-          onSubmit={changePassword}
-        >
-          <p>
-            You can change your password here at any time. It is not required to
-            open your parent portal.
-          </p>
-          {passwordError && (
-            <p className="school-portal__error" role="alert">
-              {passwordError}
-            </p>
-          )}
-          {passwordNotice && (
-            <p className="school-portal__notice" role="status">
-              {passwordNotice}
-            </p>
-          )}
-          <label>
-            Current password
-            <input
-              type="password"
-              autoComplete="current-password"
-              required
-              value={passwords.currentPassword}
-              onChange={(event) =>
-                setPasswords({
-                  ...passwords,
-                  currentPassword: event.target.value,
-                })
-              }
-            />
-          </label>
-          <label>
-            New password
-            <input
-              type="password"
-              autoComplete="new-password"
-              minLength={8}
-              maxLength={128}
-              required
-              value={passwords.newPassword}
-              onChange={(event) =>
-                setPasswords({ ...passwords, newPassword: event.target.value })
-              }
-            />
-          </label>
-          <label>
-            Confirm new password
-            <input
-              type="password"
-              autoComplete="new-password"
-              minLength={8}
-              maxLength={128}
-              required
-              value={passwords.confirmPassword}
-              onChange={(event) =>
-                setPasswords({
-                  ...passwords,
-                  confirmPassword: event.target.value,
-                })
-              }
-            />
-          </label>
-          <Button
-            type="submit"
-            loading={passwordPending}
-            loadingLabel="Updating password…"
+              <span>From your child’s teachers</span>
+            </div>
+            {dashboard.classroomPosts.length ? (
+              dashboard.classroomPosts.map((post) => (
+                <article key={post.id}>
+                  <span className="school-portal__parent-feed-icon">
+                    <FileText size={16} />
+                  </span>
+                  <div>
+                    <small>
+                      {post.author} · {post.type.replace("_", " ")} ·{" "}
+                      {new Date(post.createdAt).toLocaleDateString()}
+                    </small>
+                    <h3>{post.title}</h3>
+                    {post.contentBody && <p>{post.contentBody}</p>}
+                    {post.subject && <small>{post.subject}</small>}
+                  </div>
+                </article>
+              ))
+            ) : (
+              <p className="school-portal__empty">
+                Lessons, assignments and class notices shared by teachers will
+                appear here.
+              </p>
+            )}
+          </section>
+        </div>
+
+        <aside className="school-portal__parent-sidebar">
+          <section
+            className="school-portal__panel school-portal__parent-feed"
+            id="parent-updates"
           >
-            Update password
-          </Button>
-        </form>
-      </details>
+            <div className="school-portal__panel-heading">
+              <div>
+                <Megaphone size={18} />
+                <h2>School updates</h2>
+              </div>
+              <span>News & events</span>
+            </div>
+            {dashboard.announcements.length ? (
+              dashboard.announcements.map((item) => (
+                <article key={item.id}>
+                  <span className="school-portal__parent-feed-icon">
+                    <Megaphone size={16} />
+                  </span>
+                  <div>
+                    <small>
+                      {item.type} · {new Date(item.createdAt).toLocaleDateString()}
+                      {item.eventDate ? ` · ${item.eventDate}` : ""}
+                    </small>
+                    <h3>{item.title}</h3>
+                    <p>{item.body}</p>
+                  </div>
+                </article>
+              ))
+            ) : (
+              <p className="school-portal__empty">
+                School announcements and event notices will appear here.
+              </p>
+            )}
+          </section>
+
+          <p className="school-portal__parent-privacy">
+            <ShieldCheck size={16} />
+            Student records are visible only through links verified by your
+            school.
+          </p>
+
+          <details
+            className="school-portal__panel school-portal__parent-settings"
+            id="parent-settings"
+          >
+            <summary>
+              <span>
+                <ShieldCheck size={17} />
+                <span>
+                  <strong>Account settings</strong>
+                  <small>Manage your parent portal password</small>
+                </span>
+              </span>
+              <span aria-hidden="true">+</span>
+            </summary>
+            <form
+              className="school-portal__parent-password-form"
+              onSubmit={changePassword}
+            >
+              <p>
+                Choose a private password and update it whenever you need to.
+              </p>
+              {passwordError && (
+                <p className="school-portal__error" role="alert">
+                  {passwordError}
+                </p>
+              )}
+              {passwordNotice && (
+                <p className="school-portal__notice" role="status">
+                  {passwordNotice}
+                </p>
+              )}
+              <label>
+                Current password
+                <input
+                  type="password"
+                  autoComplete="current-password"
+                  required
+                  value={passwords.currentPassword}
+                  onChange={(event) =>
+                    setPasswords({
+                      ...passwords,
+                      currentPassword: event.target.value,
+                    })
+                  }
+                />
+              </label>
+              <label>
+                New password
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  minLength={8}
+                  maxLength={128}
+                  required
+                  value={passwords.newPassword}
+                  onChange={(event) =>
+                    setPasswords({
+                      ...passwords,
+                      newPassword: event.target.value,
+                    })
+                  }
+                />
+              </label>
+              <label>
+                Confirm new password
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  minLength={8}
+                  maxLength={128}
+                  required
+                  value={passwords.confirmPassword}
+                  onChange={(event) =>
+                    setPasswords({
+                      ...passwords,
+                      confirmPassword: event.target.value,
+                    })
+                  }
+                />
+              </label>
+              <Button
+                type="submit"
+                loading={passwordPending}
+                loadingLabel="Updating password…"
+              >
+                Update password
+              </Button>
+            </form>
+          </details>
+        </aside>
+      </div>
     </div>
   )
 }
@@ -2088,6 +2146,10 @@ export default function SchoolPortalPage({
   const [parentPhone, setParentPhone] = useState("")
   const [studentCodeReady, setStudentCodeReady] = useState(false)
   const loginRole = role === "teacher" || role === "parent" ? role : "student"
+  const portalRedirectCode =
+    loginRole === "student"
+      ? accessPin.trim().toUpperCase().match(/^([A-Z]{3})-(STAFF|PARENT)$/)
+      : null
 
   const [pageError, setPageError] = useState("")
 
@@ -2145,7 +2207,10 @@ export default function SchoolPortalPage({
 
         setMember(currentMember)
 
-        if (currentMember?.mustChangePassword) {
+        if (
+          currentMember?.mustChangePassword &&
+          currentMember.role !== "parent"
+        ) {
           setDashboard(null)
           setPremiumRequired(false)
         } else if (currentMember) {
@@ -2176,15 +2241,28 @@ export default function SchoolPortalPage({
 
     if (submitting) return
 
-    const enteredCode = accessPin.trim().toUpperCase()
-    if (
-      loginRole === "student" &&
-      ["STU-STAFF", "STU-PARENTS"].includes(enteredCode)
-    ) {
-      const portalMode = enteredCode === "STU-STAFF" ? "teacher" : "parent"
-      window.location.assign(
-        `/s/${encodeURIComponent(school.slug)}/portal/${portalMode}`,
-      )
+    if (portalRedirectCode) {
+      setSubmitting(true)
+      setPageError("")
+      try {
+        const targetSchool = await getSchoolByShortName(portalRedirectCode[1])
+        if (!targetSchool) {
+          setPageError(
+            "That school access code was not found. Check the three-letter school code and try again.",
+          )
+          return
+        }
+
+        const targetPortal =
+          portalRedirectCode[2] === "STAFF" ? "teacher" : "parent"
+        window.location.assign(
+          `/s/${encodeURIComponent(targetSchool.slug)}/portal/${targetPortal}`,
+        )
+      } catch (lookupError) {
+        setPageError(lookupError.message)
+      } finally {
+        setSubmitting(false)
+      }
       return
     }
 
@@ -2393,7 +2471,7 @@ export default function SchoolPortalPage({
                 {pageError}
               </p>
             )}
-            {member.mustChangePassword ? (
+            {member.mustChangePassword && member.role !== "parent" ? (
               <PortalPasswordChange
                 member={member}
                 onComplete={async () => {
@@ -2457,7 +2535,7 @@ export default function SchoolPortalPage({
                 className="school-portal__back"
                 href={`/s/${encodeURIComponent(school.slug)}`}
               >
-                <ArrowLeft size={15} /> School administrator sign-in
+                <ArrowLeft size={15} /> Back to school sign-in
               </a>
               <p className="school-portal__eyebrow">
                 {loginRole === "teacher"
@@ -2481,26 +2559,37 @@ export default function SchoolPortalPage({
                     : "Pick up where you left off and stay connected to your learning."}
               </p>
               <div className="school-portal__entry-art" aria-hidden="true">
-                <div className="school-portal__entry-orbit school-portal__entry-orbit--outer" />
-                <div className="school-portal__entry-orbit school-portal__entry-orbit--inner" />
-                <span className="school-portal__entry-art-icon">
-                  {loginRole === "teacher" ? (
-                    <BookOpenCheck size={38} />
-                  ) : loginRole === "parent" ? (
-                    <Users size={38} />
-                  ) : (
-                    <GraduationCap size={40} />
-                  )}
-                </span>
-                <span className="school-portal__entry-art-label">
-                  {loginRole === "teacher"
-                    ? "TEACH · GUIDE · INSPIRE"
-                    : loginRole === "parent"
-                      ? "LEARN · GROW · TOGETHER"
-                      : "LEARN · DISCOVER · GROW"}
-                </span>
-                <span className="school-portal__entry-art-spark school-portal__entry-art-spark--one" />
-                <span className="school-portal__entry-art-spark school-portal__entry-art-spark--two" />
+                <div className="school-portal__entry-visual-card">
+                  <span className="school-portal__entry-visual-icon">
+                    {loginRole === "teacher" ? (
+                      <BookOpenCheck size={22} />
+                    ) : loginRole === "parent" ? (
+                      <Users size={22} />
+                    ) : (
+                      <GraduationCap size={23} />
+                    )}
+                  </span>
+                  <span className="school-portal__entry-visual-label">
+                    {loginRole === "teacher"
+                      ? "TEACHER WORKSPACE"
+                      : loginRole === "parent"
+                        ? "FAMILY CONNECTION"
+                        : "STUDENT WORKSPACE"}
+                  </span>
+                  <strong>
+                    {loginRole === "teacher"
+                      ? "Everything you need to teach."
+                      : loginRole === "parent"
+                        ? "Stay close to their progress."
+                        : "Make every school day count."}
+                  </strong>
+                  <span className="school-portal__entry-visual-bottom">
+                    <span><CheckCircle2 size={15} /> Secure school access</span>
+                    <span aria-hidden="true"><Sparkles size={16} /></span>
+                  </span>
+                </div>
+                <span className="school-portal__entry-visual-orbit school-portal__entry-visual-orbit--one" />
+                <span className="school-portal__entry-visual-orbit school-portal__entry-visual-orbit--two" />
               </div>
               <p className="school-portal__entry-school">
                 <Building2 size={16} /> {school.schoolName}
@@ -2516,58 +2605,37 @@ export default function SchoolPortalPage({
                   <ArrowLeft size={15} /> Back to student sign-in
                 </a>
               )}
-              <nav className="school-portal__role-switcher" aria-label="Choose a portal">
-                <a
-                  className={loginRole === "student" ? "is-active" : ""}
-                  href={`/s/${encodeURIComponent(school.slug)}/portal`}
-                  aria-current={loginRole === "student" ? "page" : undefined}
-                >
-                  <GraduationCap size={16} /> Student
-                </a>
-                <a
-                  className={loginRole === "teacher" ? "is-active" : ""}
-                  href={`/s/${encodeURIComponent(school.slug)}/portal/teacher`}
-                  aria-current={loginRole === "teacher" ? "page" : undefined}
-                >
-                  <BookOpenCheck size={16} /> Teacher
-                </a>
-                <a
-                  className={loginRole === "parent" ? "is-active" : ""}
-                  href={`/s/${encodeURIComponent(school.slug)}/portal/parent`}
-                  aria-current={loginRole === "parent" ? "page" : undefined}
-                >
-                  <Heart size={16} /> Parent
-                </a>
-              </nav>
-              <span className="school-portal__role-icon">
-                {loginRole === "teacher" ? (
-                  <BookOpenCheck size={26} aria-hidden="true" />
-                ) : loginRole === "parent" ? (
-                  <Users size={26} aria-hidden="true" />
-                ) : (
-                  <GraduationCap size={28} aria-hidden="true" />
-                )}
-              </span>
-              <p className="school-portal__eyebrow">
-                {loginRole === "teacher"
-                  ? "TEACHER SIGN IN"
-                  : loginRole === "parent"
-                    ? "PARENT SIGN IN"
-                    : "STUDENT SIGN IN"}
-              </p>
-              <h2>
-                {loginRole === "teacher"
-                  ? "Welcome back, teacher"
-                  : loginRole === "parent"
-                    ? "Welcome back"
-                    : "Welcome back"}
-              </h2>
-              <p className="school-portal__login-description">
-                Sign in to <strong>{school.schoolName}</strong>
-                {loginRole === "parent"
-                  ? " with your registered phone number."
-                  : " with the access code provided by your school."}
-              </p>
+              <div className="school-portal__login-heading">
+                <span className="school-portal__role-icon">
+                  {loginRole === "teacher" ? (
+                    <BookOpenCheck size={24} aria-hidden="true" />
+                  ) : loginRole === "parent" ? (
+                    <Users size={24} aria-hidden="true" />
+                  ) : (
+                    <GraduationCap size={25} aria-hidden="true" />
+                  )}
+                </span>
+                <p className="school-portal__eyebrow">
+                  {loginRole === "teacher"
+                    ? "STAFF ACCESS"
+                    : loginRole === "parent"
+                      ? "FAMILY ACCESS"
+                      : "STUDENT ACCESS"}
+                </p>
+                <h2>
+                  {loginRole === "teacher"
+                    ? "Welcome back, teacher"
+                    : loginRole === "parent"
+                      ? "Welcome back"
+                      : "Welcome back"}
+                </h2>
+                <p className="school-portal__login-description">
+                  Sign in to <strong>{school.schoolName}</strong>
+                  {loginRole === "parent"
+                    ? " with your registered phone number."
+                    : " with the access details provided by your school."}
+                </p>
+              </div>
               {pageError && (
                 <p className="school-portal__error" role="alert">
                   {pageError}
@@ -2604,7 +2672,11 @@ export default function SchoolPortalPage({
                   <Button
                     type="submit"
                     loading={submitting}
-                    loadingLabel="Verifying account..."
+                    loadingLabel={
+                      portalRedirectCode
+                        ? "Finding your school..."
+                        : "Verifying account..."
+                    }
                   >
                     Sign in to student portal
                   </Button>
@@ -2643,16 +2715,14 @@ export default function SchoolPortalPage({
                     <label>
                       {loginRole === "teacher"
                         ? "Staff access code"
-                        : "Student access code"}
+                        : "Student ID"}
                       <input
                         type="text"
                         inputMode="text"
                         pattern={
-                          loginRole === "student"
-                            ? "(?:[A-Za-z]{3}-[0-9]{5}|[0-9]{6}|STU-STAFF|STU-PARENTS)"
-                            : "(?:[A-Za-z]{3}-[0-9]{5}|[0-9]{6})"
+                          "(?:[A-Za-z]{3}-[0-9]{5}|[0-9]{6}|[A-Za-z]{3}-(?:STAFF|PARENT))"
                         }
-                        maxLength={11}
+                        maxLength={10}
                         autoCapitalize="characters"
                         autoComplete="username"
                         value={accessPin}
@@ -2664,17 +2734,6 @@ export default function SchoolPortalPage({
                           setPassword("")
                           setPageError("")
                           if (loginRole === "student") {
-                            const portalMode =
-                              value.trim() === "STU-STAFF"
-                                ? "teacher"
-                                : value.trim() === "STU-PARENTS"
-                                  ? "parent"
-                                  : null
-                            if (portalMode) {
-                              window.location.assign(
-                                `/s/${encodeURIComponent(school.slug)}/portal/${portalMode}`,
-                              )
-                            }
                             setStudentCodeReady(
                               /^(?:[A-Z]{3}-\d{5}|\d{6})$/.test(value.trim()),
                             )
@@ -2706,16 +2765,21 @@ export default function SchoolPortalPage({
                         ? "Use the staff access code and password issued by your school."
                         : studentCodeReady
                           ? "Enter your password if you have one. New student accounts can continue with their school-issued code."
-                          : "Enter your student ID. Staff: type STU-STAFF. Parents: type STU-PARENTS."}
+                          : "Enter the student ID provided by your school. You can continue without a password if one has not been set up."}
                   </small>
-                  {(loginRole !== "student" || studentCodeReady) && (
+                  {(loginRole !== "student" ||
+                    studentCodeReady ||
+                    portalRedirectCode) && (
                     <Button
                       type="submit"
                       loading={submitting}
                       loadingLabel="Verifying account..."
                     >
-                      Sign in to {loginRole === "teacher" ? "staff" : loginRole}{" "}
-                      portal
+                      {portalRedirectCode
+                        ? "Continue"
+                        : `Sign in to ${
+                            loginRole === "teacher" ? "staff" : loginRole
+                          } portal`}
                     </Button>
                   )}
                 </form>

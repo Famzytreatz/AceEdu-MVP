@@ -2145,3 +2145,1157 @@
     transition: none;
   }
 }
+
+.school-portal[data-portal-role="parent"] {
+  --portal-accent: #6959c9;
+  --portal-accent-rgb: 105, 89, 201;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(119, 104, 220, 0.08), transparent 34rem),
+    #f5f7fb;
+  color: #23314b;
+}
+
+.school-portal[data-portal-role="parent"]::before {
+  background-image: radial-gradient(#dbe2ef 0.55px, transparent 0.55px);
+  background-size: 19px 19px;
+  opacity: 0.45;
+  mask-image: none;
+}
+
+.school-portal[data-portal-role="parent"] .school-portal__glow {
+  opacity: 0.04;
+}
+
+.school-portal[data-portal-role="parent"] .school-portal__header,
+.school-portal[data-portal-role="parent"] .school-portal__footer {
+  width: min(100%, 84rem);
+}
+
+.school-portal[data-portal-role="parent"] .school-portal__brand {
+  color: #24324c;
+}
+
+.school-portal[data-portal-role="parent"] .school-portal__brand small,
+.school-portal[data-portal-role="parent"] .school-portal__user small {
+  color: #7a879d;
+}
+
+.school-portal[data-portal-role="parent"] .school-portal__brand img,
+.school-portal[data-portal-role="parent"] .school-portal__brand > span:first-child {
+  border-color: #e2e7f0;
+  background: #fff;
+  color: #6959c9;
+  box-shadow: 0 5px 16px rgba(37, 51, 79, 0.06);
+}
+
+.school-portal[data-portal-role="parent"] .school-portal__user {
+  color: #34425b;
+}
+
+.school-portal[data-portal-role="parent"] .school-portal__avatar {
+  border-color: #ded9fa;
+  background: #eeebff;
+  color: #5e4db7;
+}
+
+.school-portal[data-portal-role="parent"] .school-portal__user button {
+  border-color: #e1e6ef;
+  background: #fff;
+  color: #68758a;
+}
+
+.school-portal[data-portal-role="parent"] .school-portal__user button:hover {
+  border-color: #c9c1f3;
+  color: #5c4db6;
+}
+
+.school-portal[data-portal-role="parent"] .school-portal__main {
+  display: block;
+  width: min(100%, 84rem);
+  padding: clamp(1.6rem, 3.2vw, 2.8rem) 0;
+}
+
+.school-portal[data-portal-role="parent"] .school-portal__footer {
+  border-color: #e4e8f0;
+  color: #7c8799;
+}
+
+.school-portal[data-portal-role="parent"] .school-portal__footer a {
+  color: #5d6b83;
+}
+
+.school-portal__parent {
+  width: 100%;
+  max-width: 80rem;
+  gap: 1.05rem;
+  padding-bottom: 2.5rem;
+  animation: school-portal-enter 500ms cubic-bezier(0.2, 0.7, 0.25, 1) both;
+}
+
+.school-portal__parent-hero {
+  min-height: 12.5rem;
+  border: 1px solid #e6e1fb;
+  border-radius: 1.3rem;
+  padding: clamp(1.5rem, 3.5vw, 2.65rem);
+  background:
+    radial-gradient(circle at 88% 18%, rgba(255, 255, 255, 0.9), transparent 14rem),
+    linear-gradient(112deg, #f1efff 0%, #f8f7ff 58%, #edf5ff 100%);
+  box-shadow: 0 16px 42px rgba(54, 59, 104, 0.07);
+}
+
+.school-portal__parent-hero::after {
+  right: -3.2rem;
+  bottom: -10rem;
+  width: 21rem;
+  height: 21rem;
+  border-color: rgba(105, 89, 201, 0.12);
+  box-shadow:
+    0 0 0 2.4rem rgba(105, 89, 201, 0.035),
+    0 0 0 4.8rem rgba(105, 89, 201, 0.025);
+}
+
+.school-portal__parent-hero .school-portal__eyebrow {
+  color: #6a5bbd;
+}
+
+.school-portal__parent-hero h1 {
+  margin: 0.5rem 0 0.6rem;
+  color: #23314b;
+  font-size: clamp(1.8rem, 4vw, 2.6rem);
+  letter-spacing: -0.055em;
+  line-height: 1.1;
+}
+
+.school-portal__parent-hero > div > p:last-child {
+  max-width: 36rem;
+  color: #68758c;
+  font-size: 0.88rem;
+  line-height: 1.7;
+}
+
+.school-portal__parent-hero-count {
+  display: flex;
+  min-width: 10rem;
+  align-items: center;
+  gap: 0.7rem;
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  border-radius: 1rem;
+  padding: 0.8rem 1rem;
+  background: rgba(255, 255, 255, 0.75);
+  box-shadow: 0 8px 24px rgba(70, 72, 123, 0.06);
+  color: #6656bb;
+  backdrop-filter: blur(12px);
+}
+
+.school-portal__parent-hero-count > span {
+  display: grid;
+  width: 2.65rem;
+  height: 2.65rem;
+  place-items: center;
+  border-radius: 0.8rem;
+  background: #eeebff;
+}
+
+.school-portal__parent-hero-count > div {
+  display: grid;
+  gap: 0.08rem;
+}
+
+.school-portal__parent-hero-count strong {
+  color: #293650;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.school-portal__parent-hero-count small {
+  color: #78849a;
+  font-size: 0.66rem;
+}
+
+.school-portal__parent-family {
+  display: grid;
+  gap: 0.8rem;
+  border: 1px solid #e5e9f1;
+  border-radius: 1.1rem;
+  padding: 1rem 1.15rem;
+  background: #fff;
+  box-shadow: 0 10px 28px rgba(37, 51, 79, 0.045);
+}
+
+.school-portal__parent-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.school-portal__parent-section-heading .school-portal__eyebrow {
+  margin: 0 0 0.15rem;
+  color: #7669c6;
+  font-size: 0.56rem;
+}
+
+.school-portal__parent-section-heading h2 {
+  margin: 0;
+  color: #293650;
+  font-size: 0.94rem;
+}
+
+.school-portal__parent-section-heading > span {
+  color: #7c8799;
+  font-size: 0.67rem;
+}
+
+.school-portal__parent-children {
+  gap: 0.6rem;
+  padding: 0.05rem 0 0.1rem;
+}
+
+.school-portal__parent-children button {
+  min-width: 13rem;
+  border-color: #e8ebf3;
+  border-radius: 0.8rem;
+  padding: 0.55rem 0.7rem;
+  color: #41506a;
+}
+
+.school-portal__parent-children button > span {
+  width: 2.35rem;
+  height: 2.35rem;
+  border-radius: 0.7rem;
+  background: linear-gradient(145deg, #887ae0, #6454bf);
+}
+
+.school-portal__parent-children button > svg {
+  margin-left: auto;
+  color: #9aa4b6;
+}
+
+.school-portal__parent-children button.is-active {
+  border-color: #cfc8f5;
+  background: #f7f6ff;
+  color: #4d409e;
+  box-shadow: 0 5px 14px rgba(71, 61, 151, 0.06);
+}
+
+.school-portal__parent-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  overflow-x: auto;
+  border: 1px solid #e6eaf2;
+  border-radius: 0.9rem;
+  padding: 0.35rem;
+  background: rgba(255, 255, 255, 0.86);
+  scrollbar-width: thin;
+}
+
+.school-portal__parent-nav a {
+  flex: 0 0 auto;
+  border-radius: 0.65rem;
+  padding: 0.62rem 0.85rem;
+  color: #68758b;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background 160ms ease, color 160ms ease;
+}
+
+.school-portal__parent-nav a:hover,
+.school-portal__parent-nav a:focus-visible {
+  outline: none;
+  background: #f2f0ff;
+  color: #5c4db2;
+}
+
+.school-portal__parent-overview {
+  display: grid;
+  grid-template-columns: minmax(15rem, 0.9fr) minmax(0, 1.7fr);
+  align-items: stretch;
+  gap: 0.85rem;
+}
+
+.school-portal__parent-profile {
+  min-width: 0;
+  border-color: #e4e8f0;
+  border-radius: 1rem;
+  padding: 1.05rem;
+  box-shadow: 0 10px 28px rgba(37, 51, 79, 0.045);
+}
+
+.school-portal__parent-profile > div:nth-child(2) {
+  min-width: 0;
+  flex: 1;
+}
+
+.school-portal__parent-profile-avatar {
+  width: 3.25rem;
+  height: 3.25rem;
+  border: 0;
+  border-radius: 0.9rem;
+  background: linear-gradient(145deg, #eeebff, #f4f1ff);
+  color: #6858c1;
+}
+
+.school-portal__parent-profile p {
+  margin-bottom: 0.3rem;
+  color: #8275cb;
+  font-size: 0.54rem;
+  letter-spacing: 0.11em;
+}
+
+.school-portal__parent-profile h2 {
+  color: #273550;
+  font-size: 0.95rem;
+}
+
+.school-portal__parent-profile span {
+  color: #78859a;
+  font-size: 0.66rem;
+}
+
+.school-portal__parent-profile-mark {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0 0 0 auto !important;
+  border: 1px solid #e4f0e9;
+  border-radius: 99px;
+  padding: 0.35rem 0.5rem;
+  background: #f4fbf6;
+  color: #438565 !important;
+  font-size: 0.58rem !important;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.school-portal__parent-stats {
+  gap: 0.65rem;
+  margin: 0;
+}
+
+.school-portal__parent-stats .school-portal__stat {
+  grid-template-columns: 2.1rem minmax(0, 1fr);
+  gap: 0.15rem 0.6rem;
+  border-color: #e5e9f1;
+  border-radius: 1rem;
+  padding: 0.9rem;
+  background: #fff;
+  box-shadow: 0 10px 28px rgba(37, 51, 79, 0.045);
+}
+
+.school-portal__parent-stats .school-portal__stat:hover {
+  transform: translateY(-2px);
+  border-color: #d7d1f6;
+  box-shadow: 0 14px 28px rgba(62, 54, 133, 0.08);
+}
+
+.school-portal__parent-stats .school-portal__stat > span {
+  width: 2.05rem;
+  height: 2.05rem;
+  grid-row: span 2;
+  background: #f0edff;
+  color: #6b5bc4;
+}
+
+.school-portal__parent-stats .school-portal__stat:nth-child(2) > span {
+  background: #eaf5ff;
+  color: #3982bd;
+}
+
+.school-portal__parent-stats .school-portal__stat:nth-child(3) > span {
+  background: #eaf8f3;
+  color: #3a9975;
+}
+
+.school-portal__parent-stats .school-portal__stat small {
+  color: #758198;
+  font-size: 0.62rem;
+}
+
+.school-portal__parent-stats .school-portal__stat strong {
+  color: #273550;
+  font-size: 1.18rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.school-portal__parent-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(17rem, 0.85fr);
+  align-items: start;
+  gap: 1rem;
+}
+
+.school-portal__parent-primary,
+.school-portal__parent-sidebar {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 1rem;
+}
+
+.school-portal__parent-layout .school-portal__panel {
+  border-color: #e4e8f0;
+  border-radius: 1rem;
+  padding: clamp(1rem, 2vw, 1.35rem);
+  background: #fff;
+  box-shadow: 0 10px 28px rgba(37, 51, 79, 0.045);
+}
+
+.school-portal__parent-layout .school-portal__panel:hover {
+  border-color: #e0e4ee;
+  box-shadow: 0 13px 32px rgba(37, 51, 79, 0.07);
+}
+
+.school-portal__parent-layout .school-portal__panel-heading {
+  margin-bottom: 0.7rem;
+}
+
+.school-portal__parent-layout .school-portal__panel-heading > div {
+  color: #6c5dc0;
+}
+
+.school-portal__parent-layout .school-portal__panel-heading h2 {
+  color: #273550;
+  font-size: 0.93rem;
+}
+
+.school-portal__parent-layout .school-portal__panel-heading > span {
+  color: #818ca0;
+  font-size: 0.63rem;
+  text-align: right;
+}
+
+.school-portal__parent-panel-intro {
+  margin: 0 0 0.5rem;
+  color: #79859a;
+  font-size: 0.7rem;
+}
+
+.school-portal[data-portal-role="parent"] .school-portal__table-wrap {
+  border: 1px solid #edf0f5;
+  border-radius: 0.75rem;
+}
+
+.school-portal[data-portal-role="parent"] .school-portal__table-wrap table {
+  min-width: 34rem;
+}
+
+.school-portal[data-portal-role="parent"] .school-portal__table-wrap th {
+  background: #f8f9fc;
+  color: #758198;
+  font-size: 0.62rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.school-portal[data-portal-role="parent"] .school-portal__table-wrap td {
+  border-color: #edf0f5;
+  color: #45536b;
+  font-size: 0.7rem;
+}
+
+.school-portal[data-portal-role="parent"] .school-portal__table-wrap td strong {
+  color: #2f3c55;
+  font-size: 0.7rem;
+}
+
+.school-portal[data-portal-role="parent"] .school-portal__table-wrap td small {
+  color: #8792a5;
+}
+
+.school-portal__parent-layout .school-portal__parent-feed > article {
+  gap: 0.65rem;
+  border-color: #edf0f5;
+  padding: 0.8rem 0;
+}
+
+.school-portal__parent-layout .school-portal__parent-feed-icon {
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 0.65rem;
+  background: #f0edff;
+  color: #6e5ec2;
+}
+
+.school-portal__parent-layout .school-portal__parent-feed > article h3 {
+  color: #2d3a53;
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+.school-portal__parent-layout .school-portal__parent-feed > article p {
+  color: #647189;
+  font-size: 0.68rem;
+  line-height: 1.65;
+}
+
+.school-portal__parent-layout .school-portal__parent-feed > article small {
+  color: #8792a5;
+  font-size: 0.58rem;
+}
+
+.school-portal[data-portal-role="parent"] .school-portal__empty {
+  margin: 0;
+  border: 1px dashed #dfe4ee;
+  border-radius: 0.75rem;
+  padding: 1rem;
+  background: #fafbfe;
+  color: #77849a;
+  font-size: 0.7rem;
+  line-height: 1.65;
+}
+
+.school-portal__parent-empty {
+  text-align: center;
+}
+
+.school-portal__parent-empty > span {
+  display: grid;
+  width: 2.8rem;
+  height: 2.8rem;
+  margin: 0 auto 0.7rem;
+  place-items: center;
+  border-radius: 0.85rem;
+  background: #eeebff;
+  color: #6859bd;
+}
+
+.school-portal__parent-empty h2 {
+  margin: 0 0 0.35rem;
+  color: #293650;
+  font-size: 0.95rem;
+}
+
+.school-portal__parent-empty p {
+  max-width: 34rem;
+  margin: 0 auto;
+  color: #758198;
+  font-size: 0.72rem;
+  line-height: 1.65;
+}
+
+.school-portal__parent-privacy {
+  align-items: flex-start;
+  border: 1px solid #e2e9f2;
+  border-radius: 0.8rem;
+  padding: 0.75rem;
+  background: #f9fbfe;
+  color: #748198;
+  font-size: 0.62rem;
+  line-height: 1.6;
+}
+
+.school-portal__parent-privacy svg {
+  flex: 0 0 auto;
+  color: #648c7c;
+}
+
+.school-portal__parent-settings {
+  padding: 0 !important;
+}
+
+.school-portal__parent-settings summary {
+  min-height: 4.2rem;
+  padding: 0.9rem 1rem;
+  color: #34425b;
+}
+
+.school-portal__parent-settings summary > span:first-child {
+  color: #6c5dc0;
+}
+
+.school-portal__parent-settings summary > span:first-child > span {
+  color: #293650;
+}
+
+.school-portal__parent-settings summary strong {
+  font-size: 0.76rem;
+}
+
+.school-portal__parent-settings summary small {
+  color: #7e899d;
+  font-size: 0.62rem;
+}
+
+.school-portal__parent-settings summary > span:last-child {
+  display: grid;
+  width: 1.8rem;
+  height: 1.8rem;
+  place-items: center;
+  border: 1px solid #e7eaf1;
+  border-radius: 0.6rem;
+  color: #6d5dc1;
+  font-size: 1rem;
+}
+
+.school-portal__parent-password-form {
+  width: 100%;
+  gap: 0.7rem;
+  border-color: #edf0f5;
+  padding: 1rem;
+}
+
+.school-portal__parent-password-form > p:not(.school-portal__error):not(.school-portal__notice) {
+  color: #748198;
+  font-size: 0.68rem;
+}
+
+.school-portal__parent-password-form > label {
+  color: #48566e;
+  font-size: 0.64rem;
+}
+
+.school-portal__parent-password-form input {
+  min-height: 2.65rem;
+  border-color: #dfe5ee;
+  border-radius: 0.65rem;
+  background: #fbfcfe;
+  color: #273550;
+  font-size: 0.72rem;
+}
+
+.school-portal__parent-password-form input:focus {
+  outline-color: rgba(105, 89, 201, 0.16);
+  border-color: #8174d2;
+}
+
+@media (max-width: 900px) {
+  .school-portal__parent-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .school-portal__parent-sidebar {
+    grid-template-columns: minmax(0, 1fr) minmax(14rem, 0.8fr);
+    align-items: start;
+  }
+
+  .school-portal__parent-sidebar > .school-portal__parent-feed {
+    grid-row: span 2;
+  }
+}
+
+@media (max-width: 700px) {
+  .school-portal[data-portal-role="parent"] {
+    padding: 1rem;
+  }
+
+  .school-portal[data-portal-role="parent"] .school-portal__main {
+    padding: 1.4rem 0 2rem;
+  }
+
+  .school-portal__parent-hero {
+    min-height: auto;
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .school-portal__parent-hero-count {
+    min-width: 0;
+  }
+
+  .school-portal__parent-overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .school-portal__parent-profile {
+    flex-wrap: wrap;
+  }
+
+  .school-portal__parent-profile-mark {
+    margin-left: 4.1rem !important;
+  }
+
+  .school-portal__parent-sidebar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .school-portal__parent-sidebar > .school-portal__parent-feed {
+    grid-row: auto;
+  }
+}
+
+@media (max-width: 420px) {
+  .school-portal[data-portal-role="parent"] {
+    padding: 0.75rem;
+  }
+
+  .school-portal[data-portal-role="parent"] .school-portal__header {
+    align-items: flex-start;
+  }
+
+  .school-portal[data-portal-role="parent"] .school-portal__user {
+    gap: 0.4rem;
+  }
+
+  .school-portal[data-portal-role="parent"] .school-portal__user > span:nth-child(2) {
+    max-width: 7rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .school-portal__parent-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .school-portal__parent-stats .school-portal__stat {
+    grid-template-columns: 2.1rem minmax(0, 1fr) auto;
+  }
+
+  .school-portal__parent-stats .school-portal__stat > span {
+    grid-row: span 1;
+  }
+
+  .school-portal__parent-stats .school-portal__stat strong {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .school-portal__parent-profile-mark {
+    margin-left: 0 !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .school-portal__parent,
+  .school-portal__parent-children button,
+  .school-portal__parent-nav a {
+    animation: none;
+    transition: none;
+  }
+}
+
+.school-portal__entry-shell {
+  grid-template-columns: minmax(0, 1.05fr) minmax(21rem, 0.8fr);
+  gap: clamp(1.25rem, 3vw, 2.5rem);
+  width: min(100%, 74rem);
+  padding: 0.5rem 0 1.5rem;
+}
+
+.school-portal:has(.school-portal__entry-shell) .school-portal__main {
+  width: min(100%, 84rem);
+  padding: clamp(1.5rem, 3vw, 2.7rem) 0;
+}
+
+.school-portal:has(.school-portal__entry-shell) .school-portal__header {
+  width: min(100%, 84rem);
+}
+
+.school-portal__entry-hero {
+  position: relative;
+  display: flex;
+  min-height: 34rem;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  border-radius: 1.55rem;
+  padding: clamp(1.7rem, 3.5vw, 2.8rem);
+  background:
+    radial-gradient(ellipse at 82% 18%, rgba(116, 161, 255, 0.3), transparent 16rem),
+    linear-gradient(145deg, #102247 0%, #163568 55%, #234c88 100%);
+  box-shadow: 0 24px 60px rgba(28, 54, 100, 0.2);
+}
+
+.school-portal__entry-hero::before {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image:
+    linear-gradient(rgba(220, 234, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(220, 234, 255, 0.035) 1px, transparent 1px);
+  background-size: 34px 34px;
+  content: "";
+  mask-image: linear-gradient(130deg, black, transparent 75%);
+  pointer-events: none;
+}
+
+.school-portal__entry-hero > * {
+  position: relative;
+  z-index: 1;
+}
+
+.school-portal__entry-hero .school-portal__back {
+  margin: 0 0 2.7rem;
+  color: #b6c8e3;
+}
+
+.school-portal__entry-hero .school-portal__back:hover {
+  color: #fff;
+}
+
+.school-portal__entry-hero .school-portal__eyebrow {
+  margin: 0 0 0.7rem;
+  color: #9dbbff;
+  font-size: 0.59rem;
+}
+
+.school-portal__entry-hero h1 {
+  max-width: 10ch;
+  color: #f7f9ff;
+  font-size: clamp(2.4rem, 4vw, 3.6rem);
+  letter-spacing: -0.06em;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+
+.school-portal__entry-hero .school-portal__entry-lede {
+  max-width: 27rem;
+  margin: 1rem 0 0;
+  color: #c1d0e7;
+  font-size: 0.88rem;
+  line-height: 1.75;
+}
+
+.school-portal__entry-school {
+  color: #d3def0;
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+
+.school-portal__entry-school svg {
+  color: #a9c2ff;
+}
+
+.school-portal__entry-art {
+  position: relative;
+  display: grid;
+  width: min(100%, 26rem);
+  min-height: 13.5rem;
+  aspect-ratio: auto;
+  margin: 1.5rem auto 1rem;
+  place-items: center;
+}
+
+.school-portal__entry-visual-card {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: min(100%, 22rem);
+  gap: 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.23);
+  border-radius: 1.15rem;
+  padding: 1.05rem 1.15rem;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.07));
+  box-shadow: 0 18px 45px rgba(6, 20, 45, 0.2);
+  backdrop-filter: blur(12px);
+  transform: rotate(-2deg);
+}
+
+.school-portal__entry-visual-icon {
+  display: grid;
+  width: 2.6rem;
+  height: 2.6rem;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.17);
+  border-radius: 0.8rem;
+  background: rgba(255, 255, 255, 0.13);
+  color: #fff;
+}
+
+.school-portal__entry-visual-label {
+  color: #bfd0f1;
+  font-size: 0.52rem;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+}
+
+.school-portal__entry-visual-card > strong {
+  max-width: 19ch;
+  color: #fff;
+  font-size: 1.13rem;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+}
+
+.school-portal__entry-visual-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  margin-top: 0.15rem;
+  padding-top: 0.65rem;
+  color: #cfdbef;
+  font-size: 0.59rem;
+}
+
+.school-portal__entry-visual-bottom > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.school-portal__entry-visual-bottom svg {
+  color: #9ee0c3;
+}
+
+.school-portal__entry-visual-bottom > span:last-child svg {
+  color: #f4d18c;
+}
+
+.school-portal__entry-visual-orbit {
+  position: absolute;
+  aspect-ratio: 1;
+  border: 1px solid rgba(190, 212, 255, 0.2);
+  border-radius: 50%;
+}
+
+.school-portal__entry-visual-orbit--one {
+  width: 15rem;
+  transform: translate(2rem, -0.2rem);
+}
+
+.school-portal__entry-visual-orbit--two {
+  width: 19rem;
+  border-style: dashed;
+  opacity: 0.65;
+  transform: translate(-1.5rem, 0.6rem);
+}
+
+.school-portal__login {
+  width: 100%;
+  max-width: 31rem;
+  justify-self: center;
+  border: 1px solid #e6eaf2;
+  border-radius: 1.25rem;
+  padding: clamp(1.45rem, 3vw, 2.15rem);
+  background: #fff;
+  box-shadow:
+    0 26px 65px rgba(37, 51, 79, 0.1),
+    0 3px 8px rgba(37, 51, 79, 0.035);
+}
+
+.school-portal__login::before {
+  right: 2rem;
+  left: 2rem;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #7a89ee, var(--portal-accent), transparent);
+}
+
+.school-portal__login-heading {
+  display: grid;
+  justify-items: start;
+}
+
+.school-portal__login .school-portal__role-icon {
+  width: 3.35rem;
+  height: 3.35rem;
+  border: 0;
+  border-radius: 1rem;
+  background: #eef1ff;
+  box-shadow: none;
+  color: var(--portal-accent);
+}
+
+.school-portal__login .school-portal__eyebrow {
+  margin: 1.05rem 0 0.4rem;
+  color: #6b63c5;
+  font-size: 0.56rem;
+  letter-spacing: 0.15em;
+}
+
+.school-portal__login h2 {
+  color: #202e48;
+  font-size: clamp(1.55rem, 3vw, 1.9rem);
+  letter-spacing: -0.045em;
+}
+
+.school-portal__login-description {
+  margin: 0.6rem 0 1.35rem;
+  color: #77839a;
+  font-size: 0.76rem;
+  line-height: 1.65;
+}
+
+.school-portal__login-description strong {
+  color: #34425b;
+}
+
+.school-portal__login-form {
+  gap: 0.9rem;
+}
+
+.school-portal__login-form label {
+  gap: 0.42rem;
+  color: #41506a;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.school-portal__login-form input {
+  min-height: 3.05rem;
+  border-color: #e0e5ef;
+  border-radius: 0.7rem;
+  padding: 0.7rem 0.85rem;
+  background: #f9faff;
+  color: #24324c;
+  font-size: 0.88rem;
+  transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
+}
+
+.school-portal__login-form input:focus {
+  outline: none;
+  border-color: var(--portal-accent);
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(var(--portal-accent-rgb), 0.13);
+}
+
+.school-portal__login-form input[readonly] {
+  background: #f2f4f9;
+  color: #5c6880;
+}
+
+.school-portal__login-form > small {
+  margin-top: -0.3rem;
+  color: #7c879c;
+  font-size: 0.64rem;
+  line-height: 1.6;
+}
+
+.school-portal__login .school-portal__back--switch {
+  margin: 0 0 1.1rem;
+  color: #74819a;
+}
+
+.school-portal__login .school-portal__back--switch:hover {
+  color: #5d50b1;
+}
+
+.school-portal__login-security {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  border: 1px solid #e4eee9;
+  border-radius: 0.7rem;
+  margin-top: 1.1rem;
+  padding: 0.65rem 0.7rem;
+  background: #f7fbf8;
+  color: #668072;
+  font-size: 0.62rem;
+  line-height: 1.55;
+}
+
+.school-portal__login-security svg {
+  flex: 0 0 auto;
+  color: #4a9a72;
+}
+
+.school-portal__login .school-portal__support {
+  margin: 0.9rem 0 0;
+  color: #8792a5;
+  font-size: 0.63rem;
+}
+
+.school-portal__login .school-portal__error {
+  margin: 0 0 0.8rem;
+  font-size: 0.7rem;
+}
+
+.school-portal__entry-shell[data-entry-mode="student"] {
+  --portal-accent: #5075dc;
+  --portal-accent-rgb: 80, 117, 220;
+}
+
+.school-portal__entry-shell[data-entry-mode="teacher"] .school-portal__entry-hero {
+  background:
+    radial-gradient(ellipse at 82% 18%, rgba(207, 174, 94, 0.23), transparent 16rem),
+    linear-gradient(145deg, #17223b 0%, #1c3157 62%, #2b456b 100%);
+}
+
+.school-portal__entry-shell[data-entry-mode="teacher"] .school-portal__login .school-portal__role-icon {
+  background: #fbf4e7;
+  color: #9c762d;
+}
+
+.school-portal__entry-shell[data-entry-mode="teacher"] .school-portal__login .school-portal__eyebrow {
+  color: #98762f;
+}
+
+.school-portal__entry-shell[data-entry-mode="parent"] .school-portal__entry-hero {
+  background:
+    radial-gradient(ellipse at 82% 18%, rgba(164, 146, 247, 0.3), transparent 16rem),
+    linear-gradient(145deg, #182346 0%, #283b70 58%, #3c5289 100%);
+}
+
+.school-portal__entry-shell[data-entry-mode="parent"] .school-portal__login .school-portal__role-icon {
+  background: #f1eeff;
+}
+
+.school-portal__entry-shell[data-entry-mode="parent"] .school-portal__login .school-portal__eyebrow {
+  color: #6959bd;
+}
+
+.school-portal__entry-shell[data-entry-mode="student"] .school-portal__login .school-portal__role-icon {
+  background: #edf2ff;
+}
+
+@media (max-width: 740px) {
+  .school-portal__entry-shell {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    width: min(100%, 34rem);
+  }
+
+  .school-portal__entry-hero {
+    min-height: 0;
+    padding: clamp(1.35rem, 5vw, 2rem);
+  }
+
+  .school-portal__entry-hero .school-portal__back {
+    margin-bottom: 1.6rem;
+  }
+
+  .school-portal__entry-hero h1 {
+    max-width: 13ch;
+    font-size: clamp(2.25rem, 9vw, 3.25rem);
+  }
+
+  .school-portal__entry-art {
+    width: min(100%, 24rem);
+    min-height: 11rem;
+    margin: 1rem auto 0.6rem;
+  }
+
+  .school-portal__entry-visual-card {
+    width: min(100%, 20rem);
+  }
+}
+
+@media (max-width: 520px) {
+  .school-portal:has(.school-portal__entry-shell) {
+    padding: 0.85rem;
+  }
+
+  .school-portal:has(.school-portal__entry-shell) .school-portal__main {
+    padding: 1rem 0 1.5rem;
+  }
+
+  .school-portal__entry-hero {
+    border-radius: 1.15rem;
+  }
+
+  .school-portal__entry-art {
+    min-height: 9.5rem;
+  }
+
+  .school-portal__entry-visual-orbit--one {
+    width: 12rem;
+  }
+
+  .school-portal__entry-visual-orbit--two {
+    width: 15rem;
+  }
+
+  .school-portal__login {
+    border-radius: 1.05rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .school-portal__login-form input {
+    transition: none;
+  }
+}

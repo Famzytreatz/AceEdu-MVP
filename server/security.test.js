@@ -348,7 +348,7 @@ test("parent authorization validates the active flag from its parent account row
   assert.equal(req.portalMember.mustChangePassword, true)
 })
 
-test("expired parent setup codes stop working but do not become a portal password gate", async () => {
+test("parents can keep portal sessions after their setup timestamp expires", async () => {
   const middleware = createRequirePortalMember({
     findParent: async (schoolId, parentId) => ({
       id: parentId,
@@ -380,9 +380,8 @@ test("expired parent setup codes stop working but do not become a portal passwor
     setImmediate(resolve)
   })
 
-  assert.equal(continued, false)
-  assert.equal(response.statusCode, 401)
-  assert.equal(response.body.code, "PORTAL_SETUP_CODE_EXPIRED")
+  assert.equal(continued, true)
+  assert.equal(response.statusCode, 200)
 })
 
 test("portal role mismatch is denied before membership lookup", () => {

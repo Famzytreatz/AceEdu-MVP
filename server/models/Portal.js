@@ -226,21 +226,44 @@ export async function getStudentPortalDashboard(schoolId, studentId) {
     if (result.error) throw result.error
   }
 
-  const approvedSubjects = [
-    ...subjectsResult.data.map((subject) => mapSubject(subject)),
-    ...subjectChoices.approvedSubjects,
-  ]
+  const normalizeSubjectName = (name) =>
+    String(name || "")
+      .normalize("NFKC")
+      .trim()
+      .toLocaleLowerCase()
+  const approvedSubjectNames = new Set(
+    subjectChoices.approvedSubjects.map((subject) =>
+      normalizeSubjectName(subject.name),
+    ),
+  )
+  const selectedClassSubjects = subjectChoices.hasApprovedSelection
+    ? subjectsResult.data.filter((subject) =>
+        approvedSubjectNames.has(normalizeSubjectName(subject.name)),
+      )
+    : subjectsResult.data
   const uniqueSubjects = [
     ...new Map(
-      approvedSubjects.map((subject) => [subject.id, subject]),
+      [
+        ...selectedClassSubjects.map((subject) => mapSubject(subject)),
+        ...subjectChoices.approvedSubjects,
+      ].map((subject) => [normalizeSubjectName(subject.name), subject]),
     ).values(),
   ]
 
-  const sessionIds = sessionsResult.data.map((session) => session.id)
-
-  const assessmentIds = assessmentsResult.data.map(
-    (assessment) => assessment.id,
+  const subjectNames = new Map(
+    subjectsResult.data.map((subject) => [String(subject.id), subject.name]),
   )
+  const visibleAssessments = subjectChoices.hasApprovedSelection
+    ? assessmentsResult.data.filter((assessment) =>
+        approvedSubjectNames.has(
+          normalizeSubjectName(
+            subjectNames.get(String(assessment.subject_id)),
+          ),
+        ),
+      )
+    : assessmentsResult.data
+  const sessionIds = sessionsResult.data.map((session) => session.id)
+  const assessmentIds = visibleAssessments.map((assessment) => assessment.id)
 
   const [attendanceResult, resultsResult, yearResult] = await Promise.all([
     sessionIds.length
@@ -290,10 +313,6 @@ export async function getStudentPortalDashboard(schoolId, studentId) {
     if (result.error) throw result.error
   }
 
-  const subjectNames = new Map(
-    subjectsResult.data.map((subject) => [String(subject.id), subject.name]),
-  )
-
   const studentResults = new Map(
     resultsResult.data.map((result) => [String(result.assessment_id), result]),
   )
@@ -325,7 +344,7 @@ export async function getStudentPortalDashboard(schoolId, studentId) {
 
     attendance,
 
-    assessments: assessmentsResult.data.map((assessment) => {
+    assessments: visibleAssessments.map((assessment) => {
       const result = studentResults.get(String(assessment.id))
 
       return {

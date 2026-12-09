@@ -3,6 +3,7 @@ import test from "node:test"
 import {
   validateAcademicName,
   validateAcademicYearPayload,
+  validatePromotionPayload,
 } from "./academic-validation.js"
 
 test("academic year validation normalizes names and accepts configurable terms", () => {
@@ -59,5 +60,44 @@ test("academic names are trimmed and bounded", () => {
   assert.throws(
     () => validateAcademicName("x".repeat(81), "Class name", 80),
     /Class name/,
+  )
+})
+
+test("promotion review validates section mappings and unique student placements", () => {
+  assert.deepEqual(
+    validatePromotionPayload({
+      sourceYearId: "4",
+      targetYearId: "5",
+      assignments: [
+        {
+          sourceClassId: "11",
+          targetClassId: "21",
+          studentIds: ["31", "32"],
+        },
+      ],
+    }),
+    {
+      sourceYearId: "4",
+      targetYearId: "5",
+      assignments: [
+        {
+          sourceClassId: "11",
+          targetClassId: "21",
+          studentIds: ["31", "32"],
+        },
+      ],
+    },
+  )
+
+  assert.equal(
+    validatePromotionPayload({
+      sourceYearId: "4",
+      targetYearId: "5",
+      assignments: [
+        { sourceClassId: "11", targetClassId: "21", studentIds: ["31"] },
+        { sourceClassId: "12", targetClassId: "22", studentIds: ["31"] },
+      ],
+    }),
+    null,
   )
 })

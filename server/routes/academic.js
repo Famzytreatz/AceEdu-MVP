@@ -4,9 +4,12 @@ import {
   createAcademicYear,
   createSchoolClass,
   createSchoolSubject,
+  findSchoolClassLevel,
   findSchoolTeacher,
   getAcademicSetup,
+  promoteSchoolStudents,
   setCurrentAcademicYear,
+  updateSchoolClassLevel,
 } from "../models/Academic.js"
 import {
   createClassAssessment,
@@ -32,6 +35,7 @@ import {
 import {
   validateAcademicName,
   validateAcademicYearPayload,
+  validatePromotionPayload,
 } from "../academic-validation.js"
 
 const router = express.Router()
@@ -150,13 +154,45 @@ router.patch(
 )
 
 router.post(
+  "/years/promotions",
+  requireEntitlement("classes"),
+  asyncRoute(async (req, res) => {
+    const payload = validatePromotionPayload(req.body)
+    if (!payload) {
+      return res.status(400).json({ error: "Promotion review details are invalid." })
+    }
+    try {
+      const promoted = await promoteSchoolStudents(
+        req.session.schoolId,
+        payload.sourceYearId,
+        payload.targetYearId,
+        payload.assignments,
+      )
+      return res.json({ promoted })
+    } catch (error) {
+      if (error?.code === "22023") {
+        return res.status(400).json({ error: error.message })
+      }
+      throw error
+    }
+  }),
+)
+
+router.post(
   "/classes",
   requireEntitlement("classes"),
   asyncRoute(async (req, res) => {
     const academicYearId = req.body?.academicYearId
+    const classLevelId = req.body?.classLevelId
     const classTeacherId = req.body?.classTeacherId || null
     if (!isValidDatabaseId(academicYearId)) {
       return res.status(400).json({ error: "Select a valid academic year." })
+    }
+    if (!isValidDatabaseId(classLevelId)) {
+      return res.status(400).json({ error: "Select a valid class level." })
+    }
+    if (!(await findSchoolClassLevel(req.session.schoolId, classLevelId))) {
+      return res.status(400).json({ error: "The class level must belong to this school." })
     }
     if (classTeacherId && !isValidDatabaseId(classTeacherId)) {
       return res.status(400).json({ error: "Select a valid class teacher." })
@@ -172,10 +208,43 @@ router.post(
     }
     const schoolClass = await createSchoolClass(req.session.schoolId, {
       academicYearId,
+      classLevelId,
       name,
       classTeacherId,
     })
     return res.status(201).json({ schoolClass })
+  }),
+)
+
+router.patch(
+  "/classes/:classId/level",
+  requireEntitlement("classes"),
+  asyncRoute(async (req, res) => {
+    if (!isValidDatabaseId(req.params.classId)) {
+      return res.status(400).json({ error: "Class ID is invalid." })
+    }
+    const classLevelId = req.body?.classLevelId
+    if (
+      !req.body ||
+      typeof req.body !== "object" ||
+      Array.isArray(req.body) ||
+      Object.keys(req.body).some((key) => key !== "classLevelId") ||
+      !isValidDatabaseId(classLevelId)
+    ) {
+      return res.status(400).json({ error: "Select a valid class level." })
+    }
+    if (!(await findSchoolClassLevel(req.session.schoolId, classLevelId))) {
+      return res.status(400).json({ error: "The class level must belong to this school." })
+    }
+    const schoolClass = await updateSchoolClassLevel(
+      req.session.schoolId,
+      req.params.classId,
+      classLevelId,
+    )
+    if (!schoolClass) {
+      return res.status(404).json({ error: "Class not found for this school." })
+    }
+    return res.json({ schoolClass })
   }),
 )
 

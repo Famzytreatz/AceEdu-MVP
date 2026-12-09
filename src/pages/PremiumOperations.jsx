@@ -505,6 +505,11 @@ function AssessmentEntryView({ onDataChanged }) {
   const selectedAssessment = assessments.find(
     (assessment) => assessment.id === assessmentId,
   )
+  const eligibleStudents = useMemo(() => {
+    if (!selectedAssessment?.studentIds) return students
+    const eligibleIds = new Set(selectedAssessment.studentIds)
+    return students.filter((student) => eligibleIds.has(student.id))
+  }, [selectedAssessment, students])
 
   useEffect(() => {
     if (!setup || !classId || !termId) {
@@ -565,7 +570,7 @@ function AssessmentEntryView({ onDataChanged }) {
 
     setScores(
       Object.fromEntries(
-        students.map((student) => {
+        eligibleStudents.map((student) => {
           const result = saved.get(student.id)
 
           return [
@@ -579,7 +584,7 @@ function AssessmentEntryView({ onDataChanged }) {
         }),
       ),
     )
-  }, [selectedAssessment, students])
+  }, [selectedAssessment, eligibleStudents])
 
   async function createAssessment(event) {
     event.preventDefault()
@@ -603,8 +608,9 @@ function AssessmentEntryView({ onDataChanged }) {
         dueOn: form.dueOn || null,
       })
 
-      setAssessments((current) => [result.assessment, ...current])
-
+      const refreshed = await getClassAssessments(classId, termId)
+      setAssessments(refreshed.assessments)
+      setStudents(refreshed.students)
       setAssessmentId(result.assessment.id)
 
       setNotice("Assessment created.")
@@ -827,10 +833,11 @@ function AssessmentEntryView({ onDataChanged }) {
         )}
         {selectedAssessment && (
           <form onSubmit={submitResults}>
-            {students.length === 0 ? (
+            {eligibleStudents.length === 0 ? (
               <p className="premium-operations__empty">
-                Assign active students to this class in Academic Setup before
-                entering results.
+                {students.length === 0
+                  ? "Assign active students to this class in Academic Setup before entering results."
+                  : "No students in this class are approved to take this pathway subject yet."}
               </p>
             ) : (
               <>
@@ -844,7 +851,7 @@ function AssessmentEntryView({ onDataChanged }) {
                       </tr>
                     </thead>
                     <tbody>
-                      {students.map((student) => (
+                      {eligibleStudents.map((student) => (
                         <tr key={student.id}>
                           <th scope="row">{student.fullName}</th>
                           <td>

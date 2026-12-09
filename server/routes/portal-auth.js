@@ -133,17 +133,6 @@ export function createPortalAuthRouter({
 
       if (credentials.role === "parent") {
         const parent = await findParent(school._id, credentials.phone)
-        const setupCodeExpired =
-          parent?.must_change_password &&
-          parent.initial_password_expires_at &&
-          Date.parse(parent.initial_password_expires_at) <= Date.now()
-        if (setupCodeExpired) {
-          return res.status(401).json({
-            error:
-              "This setup code has expired. Contact your school to request a new one.",
-            code: "PARENT_SETUP_CODE_EXPIRED",
-          })
-        }
         let passwordMatches =
           Boolean(parent) &&
           Boolean(await comparePassword(credentials.password, parent.password_hash))

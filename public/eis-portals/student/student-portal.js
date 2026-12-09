@@ -9,6 +9,7 @@
   let passwordSaving = false
   let subjectChoices = null
   let subjectChoicesSaving = false
+  let selectedPathwayId = ""
 
   const $ = (selector) => document.querySelector(selector)
   const byId = (id) => document.getElementById(id)
@@ -306,6 +307,10 @@
     const submit = byId("submitSubjectChoices")
     const status = byId("subjectChoiceStatus")
     const approvedList = byId("approvedSubjectList")
+    const pathwayField = byId("subjectPathwayField")
+    const pathwaySelect = byId("subjectPathwaySelect")
+    const openChoices = byId("openSubjectChoices")
+    const subjectsLink = byId("studentSubjectsLink")
     if (!classLevel) {
       if (instruction) {
         instruction.textContent = "Your school administrator must assign your class before subject options are available."
@@ -317,25 +322,94 @@
       return
     }
 
+    const isChoiceRequired = classLevel.isChoiceRequired === true
+    if (openChoices) openChoices.style.display = isChoiceRequired ? "" : "none"
+    if (subjectsLink) subjectsLink.style.display = isChoiceRequired ? "" : "none"
+    if (!isChoiceRequired) {
+      if (status) status.textContent = "Subjects assigned automatically"
+      if (approvedList) {
+        const subjects = subjectChoices.approvedSubjects || []
+        approvedList.innerHTML = subjects.length
+          ? `<strong style="display:block;margin-bottom:8px;color:#33415c;font-size:12px;">Your assigned subjects</strong><p style="margin:0;color:#66748e;font-size:12px;line-height:1.6;">${subjects.map((subject) => escape(subject.name)).join(", ")}</p>`
+          : "Your school has not added subjects for this class yet."
+      }
+      if (submit) submit.disabled = true
+      return
+    }
+
     const currentRequest = subjectChoices.request
+    const pathways = classLevel.pathways || []
+    if (pathwayField) pathwayField.style.display = pathways.length ? "block" : "none"
+
+    const preferredPathwayId =
+      currentRequest?.pathway?.id || subjectChoices.approvedPathway?.id || ""
+    if (!pathways.some((pathway) => pathway.id === selectedPathwayId)) {
+      selectedPathwayId =
+        pathways.find((pathway) => pathway.id === preferredPathwayId)?.id ||
+        pathways[0]?.id ||
+        ""
+    }
+    if (pathwaySelect) {
+      pathwaySelect.innerHTML = pathways
+        .map(
+          (pathway) =>
+            `<option value="${escape(pathway.id)}">${escape(pathway.name)}</option>`,
+        )
+        .join("")
+      pathwaySelect.value = selectedPathwayId
+    }
+
+    const pathway = pathways.find(
+      (item) => item.id === selectedPathwayId,
+    )
+    if (!pathway) {
+      if (instruction) {
+        instruction.textContent =
+          "Your school administrator must configure an SSS pathway before you can choose subjects."
+      }
+      if (options) options.innerHTML = ""
+      if (submit) submit.disabled = true
+      if (status) status.textContent = "SSS pathway setup required"
+      if (approvedList) approvedList.innerHTML = ""
+      return
+    }
+    const subjectMap = new Map(
+      (pathway ? pathway.subjects : classLevel.subjects).map((subject) => [
+        String(subject.id),
+        subject,
+      ]),
+    )
+    for (const subject of classLevel.subjects.filter(
+      (item) => item.isCompulsory,
+    )) {
+      subjectMap.set(String(subject.id), {
+        ...subjectMap.get(String(subject.id)),
+        ...subject,
+        isCompulsory: true,
+      })
+    }
+    const availableSubjects = [...subjectMap.values()]
+    const minimumSubjects = pathway?.minimumSubjects ?? classLevel.minimumSubjects
+    const maximumSubjects = pathway?.maximumSubjects ?? classLevel.maximumSubjects
     const selectedIds = new Set(
       (currentRequest?.subjects || subjectChoices.approvedSubjects || [])
-        .map((subject) => String(subject.id)),
+        .map((subject) => String(subject.id))
+        .filter((id) => subjectMap.has(id)),
     )
-    const compulsoryIds = classLevel.subjects
+    const compulsoryIds = availableSubjects
       .filter((subject) => subject.isCompulsory)
       .map((subject) => String(subject.id))
     for (const id of compulsoryIds) selectedIds.add(id)
 
     if (instruction) {
-      instruction.textContent = `${classLevel.name}: select ${classLevel.minimumSubjects} to ${classLevel.maximumSubjects} subjects. Compulsory subjects are already selected. Your combination must be approved by your school before it is final.`
+      instruction.textContent = `${classLevel.name} · ${pathway.name} pathway: select ${minimumSubjects} to ${maximumSubjects} subjects. Required subjects are preselected and cannot be removed. Saving applies your subjects immediately.`
     }
     if (options) {
-      options.innerHTML = classLevel.subjects.length
-        ? classLevel.subjects.map((subject) => `
+      options.innerHTML = availableSubjects.length
+        ? availableSubjects.map((subject) => `
             <label style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #e6ebf2;color:#33415c;font-size:13px;">
               <input type="checkbox" name="studentSubjectChoice" value="${escape(subject.id)}" ${selectedIds.has(String(subject.id)) ? "checked" : ""} ${subject.isCompulsory ? "disabled" : ""} />
-              <span>${escape(subject.name)}${subject.isCompulsory ? " · Compulsory" : ""}</span>
+              <span>${escape(subject.name)}${subject.isCompulsory ? " · Required" : ""}</span>
             </label>
           `).join("")
         : '<p style="color:#66748e;font-size:12px;">Your school has not added any subjects for this class yet.</p>'
@@ -343,17 +417,17 @@
     if (submit) submit.disabled = subjectChoicesSaving
     if (status) {
       status.textContent = currentRequest?.status === "pending"
-        ? "Subject combination awaiting admin approval"
+        ? "Unsaved subject selection"
         : currentRequest?.status === "approved"
-          ? "Subject combination approved"
+          ? "Your subject selection is saved"
           : currentRequest?.status === "declined"
-            ? "Previous selection was declined · choose and submit again"
+            ? "Choose your subjects and save"
             : "No subject combination submitted"
     }
     if (approvedList) {
       const approved = subjectChoices.approvedSubjects || []
       approvedList.innerHTML = approved.length
-        ? `<strong style="display:block;margin-bottom:8px;color:#33415c;font-size:12px;">Approved subjects</strong><p style="margin:0;color:#66748e;font-size:12px;line-height:1.6;">${approved.map((subject) => escape(subject.name)).join(", ")}</p>`
+        ? `<strong style="display:block;margin-bottom:8px;color:#33415c;font-size:12px;">Saved subjects</strong><p style="margin:0;color:#66748e;font-size:12px;line-height:1.6;">${approved.map((subject) => escape(subject.name)).join(", ")}</p>`
         : ""
     }
   }
@@ -370,11 +444,28 @@
   }
 
   async function saveSubjectChoices() {
-    if (subjectChoicesSaving || !subjectChoices?.classLevel) return
+    if (
+      subjectChoicesSaving ||
+      !subjectChoices?.classLevel ||
+      subjectChoices.classLevel.isChoiceRequired !== true
+    ) return
     const selectedIds = [...document.querySelectorAll(
       'input[name="studentSubjectChoice"]:checked',
     )].map((input) => Number(input.value))
-    const { minimumSubjects, maximumSubjects, subjects } = subjectChoices.classLevel
+    const { classLevel } = subjectChoices
+    const pathway = (classLevel.pathways || []).find(
+      (item) => item.id === selectedPathwayId,
+    )
+    const minimumSubjects =
+      pathway?.minimumSubjects ?? classLevel.minimumSubjects
+    const maximumSubjects =
+      pathway?.maximumSubjects ?? classLevel.maximumSubjects
+    const subjects = pathway
+      ? [
+          ...pathway.subjects,
+          ...classLevel.subjects.filter((subject) => subject.isCompulsory),
+        ]
+      : classLevel.subjects
     if (selectedIds.length < minimumSubjects || selectedIds.length > maximumSubjects) {
       setSubjectChoiceMessage(
         `Choose between ${minimumSubjects} and ${maximumSubjects} subjects.`,
@@ -392,15 +483,18 @@
     subjectChoicesSaving = true
     if (button) {
       button.disabled = true
-      button.textContent = "Submitting…"
+      button.textContent = "Saving…"
     }
     setSubjectChoiceMessage("")
     try {
       await portal.request("/api/portal/student/subjects", {
         method: "POST",
-        body: JSON.stringify({ subjectIds: selectedIds }),
+        body: JSON.stringify({
+          pathwayId: selectedPathwayId || null,
+          subjectIds: selectedIds,
+        }),
       })
-      setSubjectChoiceMessage("Your subject combination was submitted and is waiting for admin approval.")
+      setSubjectChoiceMessage("Your subjects are saved to your student record.")
       try {
         await loadSubjectChoices()
       } catch (refreshError) {
@@ -415,7 +509,7 @@
       subjectChoicesSaving = false
       if (button) {
         button.disabled = false
-        button.textContent = "Submit for approval"
+        button.textContent = "Save my subjects"
       }
     }
   }
@@ -499,6 +593,10 @@
         if (event.target.id === "subjectChoiceModal") closeSubjectChoices()
       })
       byId("submitSubjectChoices")?.addEventListener("click", saveSubjectChoices)
+      byId("subjectPathwaySelect")?.addEventListener("change", (event) => {
+        selectedPathwayId = event.target.value
+        renderSubjectChoices()
+      })
       byId("closeProfileModal")?.addEventListener("click", closeProfile)
       byId("printStudentId")?.addEventListener("click", () => window.print())
       byId("openAcademicHub")?.addEventListener("click", () => openPage("./academy-hub.html"))

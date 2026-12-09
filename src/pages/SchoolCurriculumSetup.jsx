@@ -1,12 +1,9 @@
 import { useEffect, useState } from "react"
-import { BookOpen, ClipboardCheck, GraduationCap } from "lucide-react"
-
 import {
   createClassSubject,
+  copySssCurriculumPreset,
   getSchoolCurriculum,
-  getSubjectRequests,
-  reviewSubjectRequest,
-  saveClassSubjectRules,
+  saveClassSubjectPathway,
   updateClassLevel,
   updateClassSubject,
 } from "../data/api"
@@ -19,8 +16,6 @@ export default function SchoolCurriculumSetup({
 }) {
   const [classLevels, setClassLevels] = useState([])
 
-  const [requests, setRequests] = useState([])
-
   const [loading, setLoading] = useState(true)
 
   const [busy, setBusy] = useState(false)
@@ -32,6 +27,7 @@ export default function SchoolCurriculumSetup({
   const [newSubjects, setNewSubjects] = useState({})
 
   const [selectedClassId, setSelectedClassId] = useState("")
+  const [activeTab, setActiveTab] = useState("subjects")
 
   async function refresh() {
     setLoading(true)
@@ -39,21 +35,15 @@ export default function SchoolCurriculumSetup({
     setError("")
 
     try {
-      const [curriculum, pending] = await Promise.all([
-        getSchoolCurriculum(),
-
-        getSubjectRequests(),
-      ])
+      const curriculum = await getSchoolCurriculum()
 
       setClassLevels(curriculum.classLevels)
 
       setSelectedClassId((current) =>
         curriculum.classLevels.some((level) => level.id === current)
           ? current
-          : "",
+          : curriculum.classLevels.find((level) => level.isActive)?.id || "",
       )
-
-      setRequests(pending.requests)
     } catch (loadError) {
       setError(loadError.message)
     } finally {
@@ -73,9 +63,12 @@ export default function SchoolCurriculumSetup({
     setNotice("")
 
     try {
-      await action()
-
-      setNotice(successMessage)
+      const result = await action()
+      setNotice(
+        typeof successMessage === "function"
+          ? successMessage(result)
+          : successMessage,
+      )
 
       await refresh()
     } catch (actionError) {
@@ -93,9 +86,42 @@ export default function SchoolCurriculumSetup({
     )
   }
 
+  function updatePathway(levelId, pathwayIndex, changes) {
+    setClassLevels((current) =>
+      current.map((level) =>
+        level.id === levelId
+          ? {
+              ...level,
+              pathways: level.pathways.map((pathway, index) =>
+                index === pathwayIndex ? { ...pathway, ...changes } : pathway,
+              ),
+            }
+          : level,
+      ),
+    )
+  }
+
+  function addPathway(level) {
+    updateLevel(level.id, {
+      pathways: [
+        ...level.pathways,
+        {
+          id: "",
+          name: "",
+          description: "",
+          isActive: true,
+          minimumSubjects: 1,
+          maximumSubjects: 15,
+          subjects: [],
+        },
+      ],
+    })
+  }
+
   const selectedLevel = classLevels.find(
     (level) => level.id === selectedClassId,
   )
+  const isSeniorSecondary = selectedLevel?.code.startsWith("sss_") || false
 
   return (
     <section
@@ -107,8 +133,8 @@ export default function SchoolCurriculumSetup({
           <p className="admin-eyebrow">SCHOOL SETUP</p>
           <h2 id="school-curriculum-title">Class and subject setup</h2>
           <p>
-            Set the class names students see, define subject choices, and review
-            each student's selection.
+            Set subjects once for each level. SSS students choose a pathway;
+            other levels receive all available subjects automatically.
           </p>
         </div>
         <button
@@ -135,111 +161,22 @@ export default function SchoolCurriculumSetup({
 
       {!loading && (
         <>
-          <div
-            className="school-curriculum__summary"
-            aria-label="Curriculum overview"
-          >
-            <div className="school-curriculum__summary-item">
-              <span className="school-curriculum__summary-icon is-blue">
-                <GraduationCap size={18} aria-hidden="true" />
-              </span>
-              <span>
-                <strong>{classLevels.length}</strong>
-                <small>Class levels</small>
-              </span>
-            </div>
-            <div className="school-curriculum__summary-item">
-              <span className="school-curriculum__summary-icon is-teal">
-                <BookOpen size={17} aria-hidden="true" />
-              </span>
-              <span>
-                <strong>
-                  {classLevels.reduce(
-                    (total, level) =>
-                      total +
-                      (level.isActive
-                        ? level.subjects.filter((subject) => subject.isActive)
-                            .length
-                        : 0),
-                    0,
-                  )}
-                </strong>
-                <small>Available subjects</small>
-              </span>
-            </div>
-            <div className="school-curriculum__summary-item">
-              <span className="school-curriculum__summary-icon is-violet">
-                <ClipboardCheck size={17} aria-hidden="true" />
-              </span>
-              <span>
-                <strong>{requests.length}</strong>
-                <small>Approvals to review</small>
-              </span>
-            </div>
-          </div>
-
-          <section className="admin-panel school-curriculum__panel">
-            <header>
-              <div>
-                <p className="admin-eyebrow">YOUR CURRICULUM</p>
-                <h3>Choose a class to manage</h3>
-                <p>
-                  Select a class to edit its display name, subject requirements,
-                  and subject list.
-                </p>
-              </div>
-            </header>
-            <div className="school-curriculum__class-grid">
-              {classLevels.map((level, index) => (
-                <button
-                  type="button"
-                  className={`school-curriculum__class-tile ${
-                    selectedClassId === level.id ? "is-selected" : ""
-                  } ${!level.isActive ? "is-inactive" : ""}`}
-                  key={level.id}
-                  aria-expanded={selectedClassId === level.id}
-                  aria-controls={
-                    selectedClassId === level.id
-                      ? "school-class-settings"
-                      : undefined
-                  }
-                  onClick={() =>
-                    setSelectedClassId((current) =>
-                      current === level.id ? "" : level.id,
-                    )
-                  }
-                >
-                  <div className="school-curriculum__tile-top">
-                    <span className="school-curriculum__tile-number">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-                    <span
-                      className={`school-curriculum__tile-status ${
-                        level.isActive ? "" : "is-off"
-                      }`}
-                    >
-                      {level.isActive ? "Available" : "Not offered"}
-                    </span>
-                  </div>
-                  <strong>{level.displayName}</strong>
-                  <span className="school-curriculum__tile-meta">
-                    {
-                      level.subjects.filter((subject) => subject.isActive)
-                        .length
-                    }{" "}
-                    subjects
-                    {level.isOptional ? " · Optional" : ""}
-                  </span>
-                  <span className="school-curriculum__tile-action">
-                    {selectedClassId === level.id
-                      ? "Close settings"
-                      : "Manage class"}
-                    <span aria-hidden="true">→</span>
-                  </span>
-                </button>
+          <label className="school-curriculum__level-picker">
+            <span>Choose class level</span>
+            <select
+              value={selectedClassId}
+              onChange={(event) => {
+                setSelectedClassId(event.target.value)
+                setActiveTab("subjects")
+              }}
+            >
+              {classLevels.map((level) => (
+                <option value={level.id} key={level.id}>
+                  {level.displayName}{level.isActive ? "" : " · Not offered"}
+                </option>
               ))}
-            </div>
-          </section>
+            </select>
+          </label>
 
           {selectedLevel && (
             <section
@@ -249,17 +186,16 @@ export default function SchoolCurriculumSetup({
             >
               <header>
                 <div>
-                  <p className="admin-eyebrow">CLASS SETTINGS</p>
+                  <p className="admin-eyebrow">
+                    {isSeniorSecondary ? "SSS CURRICULUM" : "CLASS CURRICULUM"}
+                  </p>
                   <h3>{selectedLevel.displayName}</h3>
-                  <p>Changes here apply only to this class level.</p>
+                  <p>
+                    {isSeniorSecondary
+                      ? "Configure the subjects students can choose from and the pathways they follow."
+                      : "All active subjects configured here are automatically assigned to students at this level."}
+                  </p>
                 </div>
-                <button
-                  type="button"
-                  className="admin-outline-button"
-                  onClick={() => setSelectedClassId("")}
-                >
-                  Close
-                </button>
               </header>
               <form
                 className="school-curriculum__class-settings"
@@ -313,292 +249,460 @@ export default function SchoolCurriculumSetup({
                   Save class settings
                 </button>
               </form>
-              <div className="school-curriculum__subject-class">
-                <div>
-                  <h4>Subject requirements</h4>
-                  <p className="school-curriculum__section-help">
-                    Students must meet these limits and select every compulsory
-                    subject.
-                  </p>
-                </div>
-                <form
-                  className="school-curriculum__rules"
-                  onSubmit={(event) => {
-                    event.preventDefault()
 
-                    void run(
-                      () =>
-                        saveClassSubjectRules(selectedLevel.id, {
-                          minimumSubjects: Number(
-                            selectedLevel.minimumSubjects,
-                          ),
-
-                          maximumSubjects: Number(
-                            selectedLevel.maximumSubjects,
-                          ),
-                        }),
-
-                      `${selectedLevel.displayName} subject limits saved.`,
-                    )
-                  }}
+              <div className="school-curriculum__tabs" role="tablist" aria-label="Curriculum settings">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === "subjects"}
+                  onClick={() => setActiveTab("subjects")}
                 >
-                  <label>
-                    Minimum subjects
-                    <input
-                      type="number"
-                      min="0"
-                      max="50"
-                      value={selectedLevel.minimumSubjects}
-                      onChange={(event) =>
-                        updateLevel(selectedLevel.id, {
-                          minimumSubjects: event.target.value,
-                        })
-                      }
-                    />
-                  </label>
-                  <label>
-                    Maximum subjects
-                    <input
-                      type="number"
-                      min="1"
-                      max="50"
-                      value={selectedLevel.maximumSubjects}
-                      onChange={(event) =>
-                        updateLevel(selectedLevel.id, {
-                          maximumSubjects: event.target.value,
-                        })
-                      }
-                    />
-                  </label>
+                  Subject catalog
+                </button>
+                {isSeniorSecondary && (
                   <button
-                    className="admin-outline-button"
-                    type="submit"
-                    disabled={busy}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === "pathways"}
+                    onClick={() => setActiveTab("pathways")}
                   >
-                    Save limits
+                    SSS pathways
                   </button>
-                </form>
-                <div className="school-curriculum__subject-list">
-                  {selectedLevel.subjects.map((subject) => (
+                )}
+              </div>
+
+              {activeTab === "subjects" && (
+                <div className="school-curriculum__subject-class">
+                  <div className="school-curriculum__subject-list">
+                    {selectedLevel.subjects.length === 0 && (
+                      <p className="school-curriculum__empty">
+                        No subjects yet. Add the subjects taught at this level.
+                      </p>
+                    )}
+                    {selectedLevel.subjects.map((subject) => (
+                      <form
+                        className="school-curriculum__subject-row"
+                        key={subject.id}
+                        onSubmit={(event) => {
+                          event.preventDefault()
+                          void run(
+                            () =>
+                              updateClassSubject(
+                                selectedLevel.id,
+                                subject.id,
+                                subject,
+                              ),
+                            `${subject.name} settings saved.`,
+                          )
+                        }}
+                      >
+                        <input
+                          aria-label={`${subject.name} subject name`}
+                          value={subject.name}
+                          maxLength={100}
+                          onChange={(event) =>
+                            updateLevel(selectedLevel.id, {
+                              subjects: selectedLevel.subjects.map((item) =>
+                                item.id === subject.id
+                                  ? { ...item, name: event.target.value }
+                                  : item,
+                              ),
+                            })
+                          }
+                        />
+                        {isSeniorSecondary && (
+                          <label className="school-curriculum__check">
+                            <input
+                              type="checkbox"
+                              checked={subject.isCompulsory}
+                              onChange={(event) =>
+                                updateLevel(selectedLevel.id, {
+                                  subjects: selectedLevel.subjects.map((item) =>
+                                    item.id === subject.id
+                                      ? {
+                                          ...item,
+                                          isCompulsory: event.target.checked,
+                                        }
+                                      : item,
+                                  ),
+                                })
+                              }
+                            />
+                            Compulsory for all pathways
+                          </label>
+                        )}
+                        <label className="school-curriculum__check">
+                          <input
+                            type="checkbox"
+                            checked={subject.isActive}
+                            onChange={(event) =>
+                              updateLevel(selectedLevel.id, {
+                                subjects: selectedLevel.subjects.map((item) =>
+                                  item.id === subject.id
+                                    ? { ...item, isActive: event.target.checked }
+                                    : item,
+                                ),
+                              })
+                            }
+                          />
+                          Available
+                        </label>
+                        <button
+                          className="admin-outline-button"
+                          type="submit"
+                          disabled={busy}
+                        >
+                          Save
+                        </button>
+                      </form>
+                    ))}
                     <form
-                      className="school-curriculum__subject-row"
-                      key={subject.id}
+                      className="school-curriculum__add-subject"
                       onSubmit={(event) => {
                         event.preventDefault()
+                        const name = newSubjects[selectedLevel.id]?.name?.trim()
+                        if (!name) return
 
-                        void run(
-                          () =>
-                            updateClassSubject(
-                              selectedLevel.id,
-                              subject.id,
-                              subject,
-                            ),
-
-                          `${subject.name} settings saved.`,
-                        )
+                        void run(async () => {
+                          await createClassSubject(selectedLevel.id, {
+                            name,
+                            isCompulsory:
+                              isSeniorSecondary &&
+                              Boolean(
+                                newSubjects[selectedLevel.id]?.isCompulsory,
+                              ),
+                          })
+                          setNewSubjects((current) => ({
+                            ...current,
+                            [selectedLevel.id]: {
+                              name: "",
+                              isCompulsory: false,
+                            },
+                          }))
+                        }, `${name} added to ${selectedLevel.displayName}.`)
                       }}
                     >
                       <input
-                        aria-label={`${subject.name} subject name`}
-                        value={subject.name}
+                        value={newSubjects[selectedLevel.id]?.name || ""}
                         maxLength={100}
-                        onChange={(event) =>
-                          updateLevel(selectedLevel.id, {
-                            subjects: selectedLevel.subjects.map((item) =>
-                              item.id === subject.id
-                                ? { ...item, name: event.target.value }
-                                : item,
-                            ),
-                          })
-                        }
-                      />
-                      <label className="school-curriculum__check">
-                        <input
-                          type="checkbox"
-                          checked={subject.isCompulsory}
-                          onChange={(event) =>
-                            updateLevel(selectedLevel.id, {
-                              subjects: selectedLevel.subjects.map((item) =>
-                                item.id === subject.id
-                                  ? {
-                                      ...item,
-                                      isCompulsory: event.target.checked,
-                                    }
-                                  : item,
-                              ),
-                            })
-                          }
-                        />
-                        Compulsory
-                      </label>
-                      <label className="school-curriculum__check">
-                        <input
-                          type="checkbox"
-                          checked={subject.isActive}
-                          onChange={(event) =>
-                            updateLevel(selectedLevel.id, {
-                              subjects: selectedLevel.subjects.map((item) =>
-                                item.id === subject.id
-                                  ? { ...item, isActive: event.target.checked }
-                                  : item,
-                              ),
-                            })
-                          }
-                        />
-                        Available
-                      </label>
-                      <button
-                        className="admin-outline-button"
-                        type="submit"
-                        disabled={busy}
-                      >
-                        Save
-                      </button>
-                    </form>
-                  ))}
-                  <form
-                    className="school-curriculum__add-subject"
-                    onSubmit={(event) => {
-                      event.preventDefault()
-
-                      const name = newSubjects[selectedLevel.id]?.name?.trim()
-
-                      if (!name) return
-
-                      void run(async () => {
-                        await createClassSubject(selectedLevel.id, {
-                          name,
-
-                          isCompulsory: Boolean(
-                            newSubjects[selectedLevel.id]?.isCompulsory,
-                          ),
-                        })
-
-                        setNewSubjects((current) => ({
-                          ...current,
-                          [selectedLevel.id]: { name: "", isCompulsory: false },
-                        }))
-                      }, `${name} added to ${selectedLevel.displayName}.`)
-                    }}
-                  >
-                    <input
-                      value={newSubjects[selectedLevel.id]?.name || ""}
-                      maxLength={100}
-                      placeholder="Add a subject"
-                      aria-label={`Add subject to ${selectedLevel.displayName}`}
-                      onChange={(event) =>
-                        setNewSubjects((current) => ({
-                          ...current,
-
-                          [selectedLevel.id]: {
-                            ...current[selectedLevel.id],
-                            name: event.target.value,
-                          },
-                        }))
-                      }
-                    />
-                    <label className="school-curriculum__check">
-                      <input
-                        type="checkbox"
-                        checked={Boolean(
-                          newSubjects[selectedLevel.id]?.isCompulsory,
-                        )}
+                        placeholder="Add a subject"
+                        aria-label={`Add subject to ${selectedLevel.displayName}`}
                         onChange={(event) =>
                           setNewSubjects((current) => ({
                             ...current,
-
                             [selectedLevel.id]: {
                               ...current[selectedLevel.id],
-                              isCompulsory: event.target.checked,
+                              name: event.target.value,
                             },
                           }))
                         }
                       />
-                      Compulsory
-                    </label>
-                    <button
-                      className="admin-primary-button"
-                      type="submit"
-                      disabled={busy}
-                    >
-                      Add subject
-                    </button>
-                  </form>
+                      {isSeniorSecondary && (
+                        <label className="school-curriculum__check">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(
+                              newSubjects[selectedLevel.id]?.isCompulsory,
+                            )}
+                            onChange={(event) =>
+                              setNewSubjects((current) => ({
+                                ...current,
+                                [selectedLevel.id]: {
+                                  ...current[selectedLevel.id],
+                                  isCompulsory: event.target.checked,
+                                },
+                              }))
+                            }
+                          />
+                          Compulsory for all pathways
+                        </label>
+                      )}
+                      <button
+                        className="admin-primary-button"
+                        type="submit"
+                        disabled={busy}
+                      >
+                        Add subject
+                      </button>
+                    </form>
+                  </div>
                 </div>
-              </div>
+              )}
             </section>
           )}
 
-          <section className="admin-panel school-curriculum__panel">
-            <header>
-              <div>
-                <h3>Student subject approvals</h3>
-                <p>
-                  Every submitted combination stays pending until an
-                  administrator approves or declines it.
-                </p>
-              </div>
-            </header>
-            {requests.length ? (
-              <div className="school-curriculum__requests">
-                {requests.map((request) => (
-                  <article
-                    className="school-curriculum__request"
-                    key={request.id}
+          {selectedLevel && isSeniorSecondary && activeTab === "pathways" && (
+            <section className="admin-panel school-curriculum__panel">
+              <header>
+                <div>
+                  <p className="admin-eyebrow">SUBJECT PATHWAYS</p>
+                  <h3>Set up SSS pathways</h3>
+                  <p>
+                    Define Science, Arts, or other combinations. Students'
+                    required subjects are preselected, and valid choices save
+                    directly to their records.
+                  </p>
+                </div>
+                <div className="school-curriculum__pathway-actions">
+                  <button
+                    type="button"
+                    className="admin-outline-button"
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          "Apply this SSS subject catalog and pathways to the other SSS levels? Existing subject selections in those levels will need to be saved again.",
+                        )
+                      ) {
+                        void run(
+                          () => copySssCurriculumPreset(selectedLevel.id),
+                          ({ copiedLevels }) =>
+                            `SSS curriculum applied to ${copiedLevels} other class levels.`,
+                        )
+                      }
+                    }}
+                    disabled={
+                      busy ||
+                      !selectedLevel.pathways.some((pathway) => pathway.isActive) ||
+                      selectedLevel.pathways.some(
+                        (pathway) => pathway.isActive && !pathway.id,
+                      )
+                    }
                   >
-                    <div>
-                      <strong>{request.studentName}</strong>
-                      <span>{request.studentClass}</span>
-                      <p>
-                        {request.subjects
-                          .map(
-                            (subject) =>
-                              `${subject.name}${
-                                subject.isCompulsory ? " (compulsory)" : ""
-                              }`,
-                          )
-                          .join(", ")}
-                      </p>
-                    </div>
-                    <div className="school-curriculum__request-actions">
-                      <button
-                        className="admin-primary-button"
-                        type="button"
-                        disabled={busy}
-                        onClick={() =>
-                          void run(
-                            () => reviewSubjectRequest(request.id, "approved"),
+                    Apply preset to other SSS levels
+                  </button>
+                  <button
+                    type="button"
+                    className="admin-primary-button"
+                    onClick={() => addPathway(selectedLevel)}
+                    disabled={busy}
+                  >
+                    Add pathway
+                  </button>
+                </div>
+              </header>
 
-                            `Subject combination approved for ${request.studentName}.`,
-                          )
-                        }
-                      >
-                        Approve
-                      </button>
-                      <button
-                        className="admin-outline-button"
-                        type="button"
-                        disabled={busy}
-                        onClick={() =>
-                          void run(
-                            () => reviewSubjectRequest(request.id, "declined"),
+              {selectedLevel.pathways.length ? (
+                <div className="school-curriculum__pathways">
+                  {selectedLevel.pathways.map((pathway, index) => {
+                    const includedSubjectIds = new Set(
+                      pathway.subjects.map((subject) => String(subject.id)),
+                    )
+                    const requiredSubjectIds = new Set(
+                      pathway.subjects
+                        .filter((subject) => subject.isCompulsory)
+                        .map((subject) => String(subject.id)),
+                    )
 
-                            `Subject combination declined for ${request.studentName}.`,
+                    return (
+                      <form
+                        className="school-curriculum__pathway"
+                        key={pathway.id || `new-${index}`}
+                        onSubmit={(event) => {
+                          event.preventDefault()
+                          void run(
+                            () =>
+                              saveClassSubjectPathway(selectedLevel.id, {
+                                id: pathway.id || null,
+                                name: pathway.name,
+                                description: pathway.description,
+                                isActive: pathway.isActive,
+                                minimumSubjects: Number(
+                                  pathway.minimumSubjects,
+                                ),
+                                maximumSubjects: Number(
+                                  pathway.maximumSubjects,
+                                ),
+                                subjects: pathway.subjects.map((subject) => ({
+                                  subjectId: subject.id,
+                                  isCompulsory: subject.isCompulsory,
+                                })),
+                              }),
+                            `${pathway.name.trim() || "Pathway"} saved.`,
                           )
-                        }
+                        }}
                       >
-                        Decline
-                      </button>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            ) : (
-              <p className="school-curriculum__empty">
-                No student combinations are waiting for review.
-              </p>
-            )}
-          </section>
+                        <div className="school-curriculum__pathway-fields">
+                          <label>
+                            Pathway name
+                            <input
+                              required
+                              maxLength={80}
+                              placeholder="Science"
+                              value={pathway.name}
+                              onChange={(event) =>
+                                updatePathway(selectedLevel.id, index, {
+                                  name: event.target.value,
+                                })
+                              }
+                            />
+                          </label>
+                          <label>
+                            Description <span>(optional)</span>
+                            <input
+                              maxLength={300}
+                              placeholder="For students following the science pathway"
+                              value={pathway.description}
+                              onChange={(event) =>
+                                updatePathway(selectedLevel.id, index, {
+                                  description: event.target.value,
+                                })
+                              }
+                            />
+                          </label>
+                          <label>
+                            Minimum subjects
+                            <input
+                              type="number"
+                              min="0"
+                              max="50"
+                              required
+                              value={pathway.minimumSubjects}
+                              onChange={(event) =>
+                                updatePathway(selectedLevel.id, index, {
+                                  minimumSubjects: event.target.value,
+                                })
+                              }
+                            />
+                          </label>
+                          <label>
+                            Maximum subjects
+                            <input
+                              type="number"
+                              min="1"
+                              max="50"
+                              required
+                              value={pathway.maximumSubjects}
+                              onChange={(event) =>
+                                updatePathway(selectedLevel.id, index, {
+                                  maximumSubjects: event.target.value,
+                                })
+                              }
+                            />
+                          </label>
+                        </div>
+
+                        <fieldset className="school-curriculum__pathway-subjects">
+                          <legend>Subjects in this pathway</legend>
+                          {selectedLevel.subjects
+                            .filter((subject) => subject.isActive)
+                            .map((subject) => {
+                              const subjectId = String(subject.id)
+                              const isIncluded =
+                                subject.isCompulsory ||
+                                includedSubjectIds.has(subjectId)
+                              const isRequired =
+                                requiredSubjectIds.has(subjectId)
+                              return (
+                                <div
+                                  className="school-curriculum__pathway-subject"
+                                  key={subject.id}
+                                >
+                                  <label className="school-curriculum__check">
+                                    <input
+                                      type="checkbox"
+                                      checked={isIncluded}
+                                      disabled={subject.isCompulsory}
+                                      onChange={(event) => {
+                                        const nextSubjects = pathway.subjects
+                                          .filter(
+                                            (item) =>
+                                              String(item.id) !== subjectId,
+                                          )
+                                          .concat(
+                                            event.target.checked
+                                              ? [
+                                                  {
+                                                    ...subject,
+                                                    isCompulsory: false,
+                                                  },
+                                                ]
+                                              : [],
+                                          )
+                                        updatePathway(
+                                          selectedLevel.id,
+                                          index,
+                                          { subjects: nextSubjects },
+                                        )
+                                      }}
+                                    />
+                                    {subject.name}
+                                    {subject.isCompulsory
+                                      ? " · Required for all students"
+                                      : ""}
+                                  </label>
+                                  {isIncluded && !subject.isCompulsory && (
+                                    <label className="school-curriculum__check">
+                                      <input
+                                        type="checkbox"
+                                        checked={isRequired}
+                                        onChange={(event) =>
+                                          updatePathway(
+                                            selectedLevel.id,
+                                            index,
+                                            {
+                                              subjects: pathway.subjects.map(
+                                                (item) =>
+                                                  String(item.id) === subjectId
+                                                    ? {
+                                                        ...item,
+                                                        isCompulsory:
+                                                          event.target.checked,
+                                                      }
+                                                    : item,
+                                              ),
+                                            },
+                                          )
+                                        }
+                                      />
+                                      Required in pathway
+                                    </label>
+                                  )}
+                                </div>
+                              )
+                            })}
+                          {!selectedLevel.subjects.some(
+                            (subject) => subject.isActive,
+                          ) && (
+                            <p>
+                              Add available subjects above before configuring a
+                              pathway.
+                            </p>
+                          )}
+                        </fieldset>
+
+                        <div className="school-curriculum__pathway-footer">
+                          <label className="school-curriculum__check">
+                            <input
+                              type="checkbox"
+                              checked={pathway.isActive}
+                              onChange={(event) =>
+                                updatePathway(selectedLevel.id, index, {
+                                  isActive: event.target.checked,
+                                })
+                              }
+                            />
+                            Offer this pathway to students
+                          </label>
+                          <button
+                            className="admin-primary-button"
+                            type="submit"
+                            disabled={busy}
+                          >
+                            Save pathway
+                          </button>
+                        </div>
+                      </form>
+                    )
+                  })}
+                </div>
+              ) : (
+                <p className="school-curriculum__empty">
+                  No pathways configured for this class level yet. Add Science
+                  and Arts before students can choose their SSS subjects.
+                </p>
+              )}
+            </section>
+          )}
         </>
       )}
       {schoolType && (
