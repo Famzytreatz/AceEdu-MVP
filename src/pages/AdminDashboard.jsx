@@ -30,6 +30,7 @@ import {
   Users,
   UserRound,
   UserPlus,
+  Upload,
   X,
 } from "lucide-react"
 
@@ -52,12 +53,14 @@ import PremiumWorkspace from "./PremiumWorkspace"
 import SchoolCurriculumSetup from "./SchoolCurriculumSetup"
 import SchoolSettings from "./SchoolSettings"
 import RegistrationWorkspace from "./RegistrationWorkspace"
+import DataMigrationWorkspace from "./DataMigrationWorkspace"
 
 import "./AdminDashboard.css"
 import "./PremiumWorkspace.css"
 import AdminDashboardOverview from "./AdminDashboardOverview"
 import "./AdminDashboardRedesign.css"
 import "./AdminDashboardPolish.css"
+import "./AdminDashboardExperience.css"
 
 const navigation = [
   { id: "dashboard", label: "Dashboard", Icon: LayoutDashboard },
@@ -66,8 +69,32 @@ const navigation = [
   { id: "registry", label: "Registry", Icon: IdCard },
   { id: "enrollment", label: "Add record", Icon: Plus },
   { id: "registrationSetup", label: "Registration setup", Icon: ClipboardList },
+  { id: "dataMigration", label: "Data migration", Icon: Upload },
   { id: "classes", label: "Classes & subjects", Icon: BookOpen },
   { id: "settings", label: "Settings", Icon: Settings },
+]
+
+const navigationGroups = [
+  {
+    label: "Overview",
+    items: ["dashboard"],
+  },
+  {
+    label: "People",
+    items: ["students", "staff", "registry", "enrollment"],
+  },
+  {
+    label: "Admissions",
+    items: ["registrationSetup", "dataMigration"],
+  },
+  {
+    label: "Academics",
+    items: ["classes"],
+  },
+  {
+    label: "School",
+    items: ["settings"],
+  },
 ]
 
 const premiumNavigation = [
@@ -87,6 +114,21 @@ const premiumNavigation = [
   { id: "parentPortal", label: "Parent portal", Icon: UserRound },
   { id: "studentPortal", label: "Student portal", Icon: GraduationCap },
   { id: "teacherPortal", label: "Teacher portal", Icon: Users },
+]
+
+const premiumNavigationGroups = [
+  {
+    label: "Learning",
+    ids: ["academicRecords", "attendance", "examinations"],
+  },
+  {
+    label: "Operations",
+    ids: ["financialManagement", "advancedReports"],
+  },
+  {
+    label: "Portals",
+    ids: ["parentPortal", "studentPortal", "teacherPortal"],
+  },
 ]
 
 const implementedPremiumViews = new Set([
@@ -225,9 +267,9 @@ export default function AdminDashboard({ school, onLogout, onSchoolUpdated }) {
 const [theme, setTheme] = useState(() => {
   try {
     const savedTheme = window.localStorage.getItem("aceedu-admin-theme")
-    return savedTheme === "light" ? "light" : "dark"
+    return savedTheme === "dark" ? "dark" : "light"
   } catch {
-    return "dark"
+    return "light"
   }
 })
 
@@ -835,48 +877,59 @@ const [theme, setTheme] = useState(() => {
   </span>
   <span>
     <strong>AceEdu</strong>
-    <small>Manage Â· Educate Â· Grow</small>
+    <small>Manage · Educate · Grow</small>
   </span>
 </a>
 
-        <div className="admin-sidebar__label">MVP workspace</div>
         <nav className="admin-nav" aria-label="Admin navigation">
-          {navigation.map(({ id, label, Icon }) => (
-            <button
-              className={`admin-nav__item ${
-                activeView === id ? "is-active" : ""
-              }`}
-              key={id}
-              type="button"
-              title={label}
-              aria-label={
-                label === "Students"
-                  ? "Student management"
-                  : label === "Staff"
-                    ? "Staff management"
-                    : label
-              }
-              onClick={() => {
-                if (id === "enrollment") {
-                  startEnrollment("student")
-                  return
-                }
-                setActiveView(id)
-                if (id === "students" || id === "staff") {
-                  setQuery("")
-                  setAppliedQuery("")
-                  setGlobalQuery("")
-                  setRegistryStatus("")
-                }
-                setError("")
-                setSuccess("")
-              }}
-              aria-current={activeView === id ? "page" : undefined}
-            >
-              <Icon size={19} aria-hidden="true" />
-              <span>{label}</span>
-              {activeView === id && <span className="admin-nav__active-dot" />}
-            </button>
+          {navigationGroups.map((group) => (
+            <section className="admin-nav__group" key={group.label}>
+              <div className="admin-sidebar__label">{group.label}</div>
+              {group.items.map((id) => {
+                const item = navigation.find((entry) => entry.id === id)
+                if (!item) return null
+                const { label, Icon } = item
+                return (
+                  <button
+                    className={`admin-nav__item ${
+                      activeView === id ? "is-active" : ""
+                    }`}
+                    key={id}
+                    type="button"
+                    title={label}
+                    aria-label={
+                      label === "Students"
+                        ? "Student management"
+                        : label === "Staff"
+                          ? "Staff management"
+                          : label
+                    }
+                    onClick={() => {
+                      if (id === "enrollment") {
+                        startEnrollment("student")
+                        return
+                      }
+                      setActiveView(id)
+                      if (id === "students" || id === "staff") {
+                        setQuery("")
+                        setAppliedQuery("")
+                        setGlobalQuery("")
+                        setRegistryStatus("")
+                      }
+                      setError("")
+                      setSuccess("")
+                    }}
+                    aria-current={activeView === id ? "page" : undefined}
+                  >
+                    <Icon size={19} aria-hidden="true" />
+                    <span>{label}</span>
+                    {activeView === id && (
+                      <span className="admin-nav__active-dot" />
+                    )}
+                  </button>
+                )
+              })}
+            </section>
           ))}
         </nav>
 
@@ -887,47 +940,59 @@ const [theme, setTheme] = useState(() => {
           className="admin-nav admin-nav--premium"
           aria-label="Premium features"
         >
-          {premiumNavigation.map(({ id, label, Icon }) => {
-            const featureImplemented = implementedPremiumViews.has(id)
-            const featureEnabled =
-              !entitlementLoading && premiumAccessActive && featureImplemented
-            return (
-              <button
-                className={`admin-nav__item admin-nav__item--planned ${
-                  activeView === id ? "is-active" : ""
-                }`}
-                key={id}
-                type="button"
-                disabled={!featureEnabled}
-                aria-disabled={!featureEnabled}
-                aria-current={activeView === id ? "page" : undefined}
-                title={
-                  featureEnabled
-                    ? `Open ${label}.`
-                    : premiumAccessActive
-                      ? `${label} is loading or unavailable.`
-                      : `${label} requires an active Premium entitlement and is not available yet.`
-                }
-                onClick={() => setActiveView(id)}
-              >
-                <Icon size={17} aria-hidden="true" />
-                <span>{label}</span>
-                {featureEnabled ? (
-                  <Check
-                    className="admin-nav__lock"
-                    size={14}
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <LockKeyhole
-                    className="admin-nav__lock"
-                    size={13}
-                    aria-hidden="true"
-                  />
-                )}
-              </button>
-            )
-          })}
+          {premiumNavigationGroups.map((group) => (
+            <section className="admin-nav__group" key={group.label}>
+              <div className="admin-sidebar__label admin-sidebar__label--group">
+                {group.label}
+              </div>
+              {group.ids.map((id) => {
+                const item = premiumNavigation.find((entry) => entry.id === id)
+                if (!item) return null
+                const { label, Icon } = item
+                const featureImplemented = implementedPremiumViews.has(id)
+                const featureEnabled =
+                  !entitlementLoading &&
+                  premiumAccessActive &&
+                  featureImplemented
+                return (
+                  <button
+                    className={`admin-nav__item admin-nav__item--planned ${
+                      activeView === id ? "is-active" : ""
+                    }`}
+                    key={id}
+                    type="button"
+                    disabled={!featureEnabled}
+                    aria-disabled={!featureEnabled}
+                    aria-current={activeView === id ? "page" : undefined}
+                    title={
+                      featureEnabled
+                        ? `Open ${label}.`
+                        : premiumAccessActive
+                          ? `${label} is loading or unavailable.`
+                          : `${label} requires an active Premium entitlement and is not available yet.`
+                    }
+                    onClick={() => setActiveView(id)}
+                  >
+                    <Icon size={17} aria-hidden="true" />
+                    <span>{label}</span>
+                    {featureEnabled ? (
+                      <Check
+                        className="admin-nav__lock"
+                        size={14}
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <LockKeyhole
+                        className="admin-nav__lock"
+                        size={13}
+                        aria-hidden="true"
+                      />
+                    )}
+                  </button>
+                )
+              })}
+            </section>
+          ))}
         </nav>
         <div className="admin-sidebar__spacer" />
         <section className="admin-school-identity" aria-label="Current school">
@@ -1025,7 +1090,7 @@ const [theme, setTheme] = useState(() => {
               value={globalQuery}
               onChange={(event) => setGlobalQuery(event.target.value)}
               aria-label="Search school registry"
-              placeholder="Search people in your schoolâ€¦"
+              placeholder="Search people in your school…"
             />
             <kbd>Enter</kbd>
           </form>
@@ -1083,12 +1148,16 @@ const [theme, setTheme] = useState(() => {
             ) : (
               <LogOut size={17} aria-hidden="true" />
             )}
-            {logoutPending ? "Signing outâ€¦" : "Sign out"}
+            {logoutPending ? "Signing out…" : "Sign out"}
           </button>
         </header>
 
         <div className="admin-content">
-          <div className="admin-page-heading">
+          <div
+            className={`admin-page-heading ${
+              activeView === "dashboard" ? "" : "admin-page-heading--workspace"
+            }`}
+          >
             <div>
               <p className="admin-eyebrow">
                 {activeView === "dashboard"
@@ -1106,8 +1175,10 @@ const [theme, setTheme] = useState(() => {
                 {activeView === "enrollment" &&
                   "Create and manage student and staff registry entries."}                {activeView === "registrationSetup" &&
                   "Configure, preview, save, and publish the student registration form used by your school."}
-                {activeView === "settings" &&
-                  "Manage the school structure and preferences for your workspace."}
+                  {activeView === "dataMigration" &&
+                    "Import and validate student records using a school-scoped CSV workflow."}
+                  {activeView === "settings" &&
+                    "Manage the school structure and preferences for your workspace."}
                 {activeView === "classes" &&
                   "Organize class levels, subject options, and student approvals."}
                 {activeView === "academicRecords" &&
@@ -1138,6 +1209,7 @@ const [theme, setTheme] = useState(() => {
             {![
               "enrollment",
               "registrationSetup",
+              "dataMigration",
               "settings",
               "classes",
               "academicRecords",
@@ -1290,13 +1362,13 @@ const [theme, setTheme] = useState(() => {
                             required
                             disabled={Boolean(curriculumError)}
                           >
-                            <option value="">Select a classâ€¦</option>
+                            <option value="">Select a class…</option>
                             {classLevels
                               .filter((level) => level.isActive)
                               .map((level) => (
                                 <option value={level.id} key={level.id}>
                                   {level.displayName}
-                                  {level.isOptional ? " Â· Optional" : ""}
+                                  {level.isOptional ? " · Optional" : ""}
                                 </option>
                               ))}
                           </select>
@@ -1511,10 +1583,10 @@ const [theme, setTheme] = useState(() => {
                         <small role={passportPending ? "status" : undefined}>
                           {passportPending ? (
                             <>
-                              <LoadingSpinner /> Optimizing imageâ€¦
+                              <LoadingSpinner /> Optimizing image…
                             </>
                           ) : (
-                            "JPEG, PNG, or WebP Â· maximum 5 MB"
+                            "JPEG, PNG, or WebP · maximum 5 MB"
                           )}
                         </small>
                       </label>
@@ -1531,8 +1603,8 @@ const [theme, setTheme] = useState(() => {
                           )}
                           {enrollmentPending
                             ? form.role === "student"
-                              ? "Registering studentâ€¦"
-                              : "Creating accountâ€¦"
+                              ? "Registering student…"
+                              : "Creating account…"
                             : "Create identity"}
                         </button>
                       </div>
@@ -1642,6 +1714,9 @@ const [theme, setTheme] = useState(() => {
           {activeView === "registrationSetup" && (
             <RegistrationWorkspace schoolName={school.schoolName} />
           )}
+          {activeView === "dataMigration" && (
+            <DataMigrationWorkspace classLevels={classLevels} />
+          )}
           {activeView === "settings" && (
             <SchoolSettings
               school={school}
@@ -1720,7 +1795,7 @@ const [theme, setTheme] = useState(() => {
               </div>
               <p className="admin-portal-access__hint">
                 Access requires an active enrollment in this school and the
-                memberâ€™s existing school-issued sign-in credentials. Premium
+                member’s existing school-issued sign-in credentials. Premium
                 access is checked by the server.
               </p>
             </section>
@@ -1769,7 +1844,7 @@ const [theme, setTheme] = useState(() => {
                   </div>
                   <span className="admin-count-badge">
                     {records.length} shown
-                    {nextCursor ? " Â· more available" : ""}
+                    {nextCursor ? " · more available" : ""}
                   </span>
                 </div>
                 <button
@@ -1785,7 +1860,7 @@ const [theme, setTheme] = useState(() => {
                     <ArrowDownToLine size={17} />
                   )}
 
-                  {exportingRegistry ? "Preparing exportâ€¦" : "Export CSV"}
+                  {exportingRegistry ? "Preparing export…" : "Export CSV"}
                 </button>
               </div>
               <form
@@ -1823,7 +1898,7 @@ const [theme, setTheme] = useState(() => {
                   type="submit"
                   disabled={registryLoading}
                 >
-                  {registryLoading ? "Searchingâ€¦" : "Search"}
+                  {registryLoading ? "Searching…" : "Search"}
                 </button>
               </form>
               <div className="admin-registry-filters">
@@ -1869,12 +1944,12 @@ const [theme, setTheme] = useState(() => {
               {registryLoading && records.length > 0 && (
                 <p className="admin-registry-loading" role="status">
                   <LoaderCircle size={15} className="admin-spin" /> Updating
-                  registryâ€¦
+                  registry…
                 </p>
               )}
               {registryLoading && records.length === 0 && (
                 <p className="admin-visually-hidden" role="status">
-                  Loading school recordsâ€¦
+                  Loading school records…
                 </p>
               )}
               <div className="admin-table-wrap">
@@ -2095,7 +2170,7 @@ const [theme, setTheme] = useState(() => {
                       loadRegistry({ append: true, cursor: nextCursor })
                     }
                   >
-                    {registryLoading ? "Loadingâ€¦" : "Load more records"}
+                    {registryLoading ? "Loading…" : "Load more records"}
                   </button>
                 </div>
               )}
@@ -2202,7 +2277,7 @@ const [theme, setTheme] = useState(() => {
                     shortNamePending || !/^[A-Z]{3}$/.test(shortNameDraft)
                   }
                 >
-                  {shortNamePending ? "Saving codeâ€¦" : "Save and continue"}
+                  {shortNamePending ? "Saving code…" : "Save and continue"}
                   {!shortNamePending && (
                     <ArrowUpRight size={16} aria-hidden="true" />
                   )}
@@ -2336,7 +2411,7 @@ const [theme, setTheme] = useState(() => {
                     <LockKeyhole size={16} />
                   )}
                   {passwordResetPending
-                    ? "Resetting passwordâ€¦"
+                    ? "Resetting password…"
                     : `Reset ${selectedRecord.role} password`}
                 </button>
                 {passwordResetResult?.recordId === selectedRecord._id && (
@@ -2412,7 +2487,7 @@ const [theme, setTheme] = useState(() => {
               <Detail label="Address" value={school.address} />
               <Detail
                 label="School contact"
-                value={`${school.schoolEmail} Â· ${school.schoolPhone}`}
+                value={`${school.schoolEmail} · ${school.schoolPhone}`}
               />
             </dl>
           </section>
@@ -2628,7 +2703,7 @@ function RegistryCardSkeleton() {
         className="admin-registry-card-skeleton__line is-short"
         aria-hidden="true"
       />
-      <span className="admin-visually-hidden">Loading student recordsâ€¦</span>
+      <span className="admin-visually-hidden">Loading student records…</span>
     </div>
   )
 }
@@ -2792,6 +2867,3 @@ function IdentityCard({ record, qrCode = "", printable = false }) {
     </div>
   )
 }
-
-
-

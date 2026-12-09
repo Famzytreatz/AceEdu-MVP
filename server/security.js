@@ -132,7 +132,7 @@ export function createRequirePortalMember({
 
                   phone: member.phone,
                   hasPortalPassword: Boolean(member.password_hash),
-                  mustChangePassword: false,
+                  mustChangePassword: Boolean(member.must_change_password),
                 }
               : {
                   id: String(member.id),

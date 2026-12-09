@@ -80,6 +80,38 @@
     box-shadow 190ms ease;
 }
 
+.admin-nav {
+  gap: .28rem;
+}
+
+.admin-nav__group {
+  display: grid;
+  gap: .22rem;
+  margin-bottom: .22rem;
+}
+
+.admin-nav__group > .admin-sidebar__label {
+  min-height: 1.55rem;
+  display: flex;
+  align-items: center;
+  padding: .35rem .78rem .18rem;
+  text-transform: uppercase;
+  letter-spacing: .13em;
+  opacity: .86;
+}
+
+.admin-sidebar__label--premium {
+  margin-top: .12rem;
+}
+
+.admin-nav__group > .admin-sidebar__label--group {
+  min-height: 1.25rem;
+  padding-top: .22rem;
+  padding-bottom: .12rem;
+  font-size: .54rem;
+  opacity: .72;
+}
+
 .admin-app[data-theme="dark"] .admin-nav__item {
   color: #b6c8e2;
 }
@@ -167,6 +199,16 @@
 
 .admin-page-heading__description {
   line-height: 1.7;
+}
+
+.admin-page-heading--workspace {
+  justify-content: flex-end;
+  min-height: 0;
+  margin-bottom: 0;
+}
+
+.admin-page-heading--workspace > div {
+  display: none;
 }
 
 .ace-dashboard {
@@ -299,6 +341,549 @@
   overscroll-behavior-x: contain;
 }
 
+.admin-app .admin-content > :where(.admin-panel, .registration-workspace, .school-curriculum, .school-settings, .data-migration, .premium-workspace, .premium-operations) {
+  animation: admin-workspace-enter 360ms var(--admin-motion) both;
+}
+
+.admin-app :where(.admin-panel, .admin-enrollment-layout .admin-panel) {
+  border-color: var(--admin-line);
+  background: var(--admin-surface);
+  box-shadow: var(--admin-elevation);
+}
+
+.admin-app :where(.admin-primary-button, .admin-outline-button, .ace-small-primary) {
+  min-height: 2.55rem;
+  border-radius: .72rem;
+  font-weight: 700;
+  transition:
+    transform 180ms var(--admin-motion),
+    box-shadow 180ms ease,
+    border-color 180ms ease,
+    background 180ms ease;
+}
+
+.admin-app :where(.admin-primary-button, .ace-small-primary):hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 9px 20px rgba(36, 111, 209, .18);
+}
+
+.admin-app :where(.admin-outline-button):hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: var(--admin-blue);
+}
+
+.admin-app :where(.admin-modal) {
+  border: 1px solid var(--admin-line);
+  border-radius: 1.1rem;
+  background: var(--admin-surface);
+  box-shadow: 0 28px 80px rgba(6, 21, 45, .28);
+  animation: admin-modal-enter 220ms var(--admin-motion) both;
+}
+
+.admin-app :where(.admin-modal-backdrop) {
+  backdrop-filter: blur(8px);
+  background: rgba(4, 13, 29, .58);
+}
+
+.admin-app :where(.admin-panel__heading, .ace-panel-heading) {
+  border-bottom-color: var(--admin-line);
+}
+
+.admin-app :where(.admin-panel__heading h2, .ace-panel-heading h2) {
+  letter-spacing: -.025em;
+}
+
+.admin-app :where(.admin-enrollment-fields input,
+  .admin-enrollment-fields select,
+  .admin-enrollment-fields textarea,
+  .admin-filter-controls input,
+  .admin-filter-controls select,
+  .data-migration select,
+  .data-migration__mapping select,
+  .data-migration__default-class select) {
+  border-radius: .68rem;
+  transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
+}
+
+.admin-app[data-theme="light"] :where(.admin-panel, .data-migration__intro,
+  .data-migration__steps article, .data-migration__panel,
+  .data-migration__results) {
+  border-color: #e0e8f3;
+  background: #fff;
+}
+
+.admin-app :where(.admin-alert) {
+  border-radius: .78rem;
+  box-shadow: 0 8px 20px rgba(15, 42, 79, .055);
+}
+
+.admin-app[data-theme="light"] :where(
+  .premium-operations,
+  .premium-workspace,
+  .school-settings-page,
+  .school-curriculum,
+  .registration-workspace,
+  .data-migration
+) {
+  --admin-ink: #172b45;
+  --admin-muted: #687b95;
+  --admin-line: #e2eaf4;
+  --admin-surface: #fff;
+  --admin-accent: #286ed1;
+  color: var(--admin-ink);
+}
+
+.admin-app[data-theme="light"] :where(
+  .premium-operations__panel,
+  .premium-workspace__panel,
+  .school-curriculum__panel,
+  .school-settings__card,
+  .registration-form-list,
+  .registration-workspace__main,
+  .registration-editor-card,
+  .registration-section-editor,
+  .registration-field-row,
+  .data-migration__panel,
+  .data-migration__results
+) {
+  border-color: var(--admin-line);
+  background: var(--admin-surface);
+  box-shadow: var(--admin-elevation);
+}
+
+.admin-app :where(
+  .premium-operations__panel,
+  .premium-workspace__panel,
+  .school-settings__card,
+  .school-curriculum__panel,
+  .registration-form-list,
+  .registration-workspace__main,
+  .data-migration__panel,
+  .data-migration__results
+) {
+  border-radius: 1rem;
+}
+
+.admin-app :where(
+  .premium-operations__table-wrap,
+  .admin-table-wrap,
+  .admin-registry-table-wrap,
+  .data-migration__table-wrap
+) {
+  border-radius: .82rem;
+  scrollbar-color: var(--admin-blue) transparent;
+  scrollbar-width: thin;
+}
+
+@keyframes admin-workspace-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes admin-modal-enter {
+  from { opacity: 0; transform: translateY(10px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.admin-app[data-theme="light"] :where(
+  .admin-panel,
+  .admin-enrollment-layout .admin-panel,
+  .admin-registry-panel,
+  .admin-stat-card,
+  .school-curriculum__subject-class,
+  .school-curriculum__request,
+  .premium-operations__panel,
+  .premium-workspace__panel,
+  .registration-form-list,
+  .registration-workspace__main,
+  .data-migration__intro,
+  .data-migration__steps article,
+  .data-migration__panel,
+  .data-migration__results
+) {
+  border-color: #e1e9f4;
+  background: #fff;
+  box-shadow: 0 12px 32px rgba(35, 63, 96, .055);
+}
+
+.admin-app :where(.admin-panel__heading, .registration-form-heading,
+  .school-curriculum__panel > header, .premium-operations__heading,
+  .data-migration__panel-heading) {
+  align-items: center;
+  gap: 1rem;
+}
+
+.admin-app :where(.admin-panel__heading h2,
+  .registration-form-heading h3,
+  .school-curriculum__heading h2,
+  .school-curriculum__panel h3,
+  .premium-operations__heading h2,
+  .data-migration__intro h2,
+  .data-migration__results h3) {
+  color: var(--admin-ink);
+  letter-spacing: -.035em;
+}
+
+.admin-app :where(.admin-panel__description,
+  .registration-workspace__intro p,
+  .school-curriculum__heading p,
+  .school-curriculum__panel > header p,
+  .premium-operations__heading p:last-child,
+  .data-migration__intro p,
+  .data-migration__panel-heading p) {
+  color: var(--admin-muted);
+  line-height: 1.65;
+}
+
+.admin-app :where(.admin-table, .premium-operations__table) {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.admin-app :where(.admin-table th, .premium-operations__table th) {
+  border-bottom: 1px solid var(--admin-line);
+  background: color-mix(in srgb, var(--admin-surface) 82%, #eaf1fb);
+  color: var(--admin-muted);
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .035em;
+  text-transform: uppercase;
+}
+
+.admin-app :where(.admin-table td, .premium-operations__table td) {
+  border-bottom: 1px solid var(--admin-line);
+  color: var(--admin-ink);
+  vertical-align: middle;
+}
+
+.admin-app :where(.admin-table tbody tr, .premium-operations__table tbody tr) {
+  transition: background 160ms ease;
+}
+
+.admin-app :where(.admin-table tbody tr:hover,
+  .premium-operations__table tbody tr:hover) {
+  background: color-mix(in srgb, var(--admin-blue) 5%, transparent);
+}
+
+.admin-app :where(.admin-empty-state, .registration-list-empty,
+  .premium-operations__empty, .data-migration__muted) {
+  color: var(--admin-muted);
+}
+
+.admin-app :where(.admin-enrollment-form, .registration-create-form,
+  .premium-operations__form-grid, .school-settings__form) {
+  scroll-margin-top: 5.5rem;
+}
+
+.admin-app :where(.admin-panel__icon, .ace-panel-heading__icon,
+  .school-curriculum__summary-icon, .registration-card-heading__number) {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24);
+}
+
+/* Light-theme finish: keep all overrides explicitly scoped to light mode. */
+.admin-app[data-theme="light"] {
+  --ace-bg: #f4f7fb;
+  --ace-panel: #ffffff;
+  --ace-panel-2: #f7f9fd;
+  --ace-line: #dde7f2;
+  --ace-text: #172f4d;
+  --ace-muted: #667d99;
+  --ace-dim: #8294aa;
+  --admin-bg: #f4f7fb;
+  --admin-surface: #ffffff;
+  --admin-ink: #172f4d;
+  --admin-muted: #667d99;
+  --admin-line: #dde7f2;
+  --admin-border: #dde7f2;
+  --admin-blue: #286ed1;
+  --admin-elevation: 0 12px 32px rgba(31, 67, 108, .055);
+}
+
+.admin-app[data-theme="light"] .admin-main {
+  background:
+    radial-gradient(circle at 92% 4%, rgba(75, 144, 225, .07), transparent 24rem),
+    #f4f7fb;
+}
+
+.admin-app[data-theme="light"] .admin-topbar {
+  border-bottom-color: #dde7f2;
+  background: rgba(255, 255, 255, .94);
+  box-shadow: 0 8px 24px rgba(34, 67, 105, .035);
+}
+
+.admin-app[data-theme="light"] .admin-global-search {
+  border-color: #dde7f2;
+  background: #f8fafc;
+  color: #2d73c9;
+}
+
+.admin-app[data-theme="light"] .admin-global-search:focus-within {
+  border-color: #6d9ddb;
+  background: #fff;
+  box-shadow: 0 0 0 4px rgba(40, 110, 209, .10);
+}
+
+.admin-app[data-theme="light"] .admin-theme-toggle,
+.admin-app[data-theme="light"] .admin-topbar__profile,
+.admin-app[data-theme="light"] .admin-topbar__logout {
+  border-color: #dde7f2;
+  background: #fff;
+  color: #526b89;
+  box-shadow: 0 4px 12px rgba(45, 74, 112, .035);
+}
+
+.admin-app[data-theme="light"] .admin-topbar__profile:hover,
+.admin-app[data-theme="light"] .admin-theme-toggle:hover,
+.admin-app[data-theme="light"] .admin-topbar__logout:hover {
+  border-color: #b9cae0;
+  background: #f4f8fd;
+  color: #215eae;
+}
+
+.admin-app[data-theme="light"] .admin-page-heading h1 {
+  color: #173453;
+}
+
+.admin-app[data-theme="light"] .admin-page-heading__description,
+.admin-app[data-theme="light"] .admin-eyebrow {
+  color: #6a7f99;
+}
+
+.admin-app[data-theme="light"] .admin-sidebar {
+  border-right-color: #dde7f2;
+  background:
+    radial-gradient(circle at 0 0, rgba(64, 130, 210, .055), transparent 19rem),
+    linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
+  box-shadow: 10px 0 32px rgba(34, 67, 105, .035);
+}
+
+.admin-app[data-theme="light"] .admin-brand strong {
+  color: #173453;
+}
+
+.admin-app[data-theme="light"] .admin-sidebar__label {
+  color: #8a9bb1;
+}
+
+.admin-app[data-theme="light"] .admin-nav__item {
+  color: #667c96;
+}
+
+.admin-app[data-theme="light"] .admin-nav__item > svg {
+  color: #7f96af;
+}
+
+.admin-app[data-theme="light"] .admin-nav__item:hover:not(:disabled) {
+  border-color: #dce7f4;
+  background: #f2f6fb;
+  color: #315e96;
+}
+
+.admin-app[data-theme="light"] .admin-nav__item.is-active {
+  border-color: #c9dcf4;
+  background: linear-gradient(105deg, #edf4ff 0%, #e4effd 100%);
+  color: #215eae;
+  box-shadow: inset 3px 0 0 #3a82d2, 0 8px 20px rgba(43, 104, 178, .07);
+}
+
+.admin-app[data-theme="light"] .admin-nav__item.is-active > svg {
+  color: #337ac9;
+}
+
+.admin-app[data-theme="light"] .admin-nav__item--planned:disabled {
+  opacity: .52;
+  color: #9aa8b8;
+}
+
+.admin-app[data-theme="light"] .admin-school-identity,
+.admin-app[data-theme="light"] .admin-sidebar-premium {
+  border-color: #dfe8f3;
+  background: #f6f9fd;
+  box-shadow: none;
+  color: #173453;
+}
+
+.admin-app[data-theme="light"] .admin-school-identity__mark {
+  border-color: #cbdcf1;
+  background: linear-gradient(145deg, #edf5ff, #ddeaff);
+  color: #3978c2;
+}
+
+.admin-app[data-theme="light"] .admin-sidebar-premium strong {
+  color: #173453;
+}
+
+.admin-app[data-theme="light"] .admin-sidebar-premium__icon {
+  background: #e9f1fb;
+  color: #3978c2;
+}
+
+.admin-app[data-theme="light"] .admin-profile {
+  border-top-color: #e3ebf4;
+}
+
+.admin-app[data-theme="light"] .admin-profile__avatar,
+.admin-app[data-theme="light"] .admin-topbar__avatar {
+  background: linear-gradient(145deg, #377fd1, #5f72d8);
+  color: #fff;
+}
+
+.admin-app[data-theme="light"] .admin-profile__identity strong {
+  color: #173453;
+}
+
+.admin-app[data-theme="light"] .admin-profile__identity span {
+  color: #75889f;
+}
+
+.admin-app[data-theme="light"] :where(.admin-panel,
+  .admin-stat-card,
+  .admin-registry-panel,
+  .school-curriculum__panel,
+  .school-curriculum__subject-class,
+  .school-curriculum__request,
+  .school-settings__card,
+  .premium-operations__panel,
+  .premium-workspace__panel,
+  .registration-form-list,
+  .registration-workspace__main,
+  .data-migration__intro,
+  .data-migration__steps article,
+  .data-migration__panel,
+  .data-migration__results) {
+  border-color: #dde7f2;
+  background: #fff;
+  box-shadow: 0 10px 28px rgba(35, 66, 104, .055);
+}
+
+.admin-app[data-theme="light"] :where(.admin-panel__heading,
+  .registration-form-heading,
+  .school-curriculum__panel > header,
+  .premium-operations__heading,
+  .data-migration__panel-heading) {
+  border-bottom-color: #e7edf5;
+}
+
+.admin-app[data-theme="light"] :where(.admin-panel__heading h2,
+  .school-curriculum__heading h2,
+  .school-curriculum__panel h3,
+  .school-curriculum__subject-class h4,
+  .school-settings__card h3,
+  .premium-operations__heading h2,
+  .premium-operations__panel h3,
+  .registration-form-heading h3,
+  .registration-card-heading h4,
+  .data-migration__intro h2,
+  .data-migration__results h3) {
+  color: #173453;
+}
+
+.admin-app[data-theme="light"] :where(.admin-panel__description,
+  .school-curriculum__heading p,
+  .school-curriculum__panel > header p,
+  .school-settings__card-heading p,
+  .premium-operations__heading p:last-child,
+  .registration-workspace__intro p,
+  .registration-card-heading p,
+  .data-migration__intro p,
+  .data-migration__panel-heading p,
+  .data-migration__results p) {
+  color: #6a7f99;
+}
+
+.admin-app[data-theme="light"] :where(.admin-enrollment-fields input,
+  .admin-enrollment-fields select,
+  .admin-enrollment-fields textarea,
+  .admin-filter-controls input,
+  .admin-filter-controls select,
+  .admin-registry-panel .admin-search,
+  .admin-registry-filters select,
+  .premium-operations__selectors input,
+  .premium-operations__selectors select,
+  .premium-operations__form-grid input,
+  .premium-operations__form-grid select,
+  .premium-operations__panel > label select,
+  .premium-operations__table input,
+  .premium-operations__table select,
+  .registration-control input,
+  .registration-control textarea,
+  .registration-control select,
+  .registration-create-form > input,
+  .data-migration__mapping select,
+  .data-migration__default-class select,
+  .school-settings__form select) {
+  border-color: #d8e3ef;
+  background: #f8fafc;
+  color: #173453;
+  box-shadow: inset 0 1px 0 rgba(28, 58, 95, .02);
+}
+
+.admin-app[data-theme="light"] :where(.admin-enrollment-fields input,
+  .admin-enrollment-fields select,
+  .admin-enrollment-fields textarea,
+  .admin-filter-controls input,
+  .admin-filter-controls select,
+  .premium-operations__selectors input,
+  .premium-operations__selectors select,
+  .premium-operations__form-grid input,
+  .premium-operations__form-grid select,
+  .registration-control input,
+  .registration-control textarea,
+  .registration-control select,
+  .data-migration__mapping select,
+  .data-migration__default-class select):focus {
+  border-color: #6d9ddb;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(40, 110, 209, .10);
+  outline: none;
+}
+
+.admin-app[data-theme="light"] :where(.admin-primary-button) {
+  border-color: #286ed1;
+  background: linear-gradient(135deg, #2d78d6, #1f64bd);
+  color: #fff;
+  box-shadow: 0 8px 18px rgba(37, 105, 190, .16);
+}
+
+.admin-app[data-theme="light"] :where(.admin-outline-button) {
+  border-color: #d8e3ef;
+  background: #fff;
+  color: #526b89;
+  box-shadow: 0 4px 12px rgba(35, 66, 104, .025);
+}
+
+.admin-app[data-theme="light"] :where(.admin-table th,
+  .premium-operations__table thead th,
+  .data-migration__table-wrap th) {
+  border-bottom-color: #e5ecf5;
+  background: #f5f8fc;
+  color: #71859f;
+}
+
+.admin-app[data-theme="light"] :where(.admin-table td,
+  .premium-operations__table td,
+  .premium-operations__table tbody th,
+  .data-migration__table-wrap td) {
+  border-bottom-color: #edf2f7;
+  color: #4a5f77;
+}
+
+.admin-app[data-theme="light"] :where(.admin-table tbody tr:hover,
+  .premium-operations__table tbody tr:hover,
+  .data-migration__table-wrap tbody tr:hover) {
+  background: #f8fbff;
+}
+
+.admin-app[data-theme="light"] .admin-modal {
+  border-color: #dfe7f1;
+  background: #fff;
+  box-shadow: 0 28px 80px rgba(30, 58, 92, .20);
+}
+
+.admin-app[data-theme="light"] .admin-modal-backdrop {
+  background: rgba(24, 42, 65, .38);
+}
+
 @media (max-width: 1100px) {
   .admin-content {
     padding-inline: 1.1rem;
@@ -349,6 +934,14 @@
     min-height: 2.4rem;
     padding-inline: .55rem;
     scroll-snap-type: x proximity;
+  }
+
+  .admin-nav__group {
+    display: contents;
+  }
+
+  .admin-nav__group > .admin-sidebar__label {
+    display: none;
   }
 
   .admin-nav__item,

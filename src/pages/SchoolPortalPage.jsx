@@ -1655,8 +1655,9 @@ function PortalPasswordChange({ member, onComplete }) {
           </span>
         </div>
         <p>
-          Your one-time login code is only for account setup. Choose a password
-          you have not used elsewhere.
+          {member.role === "parent"
+            ? "Use one of your linked children's student ID to verify this first setup, then choose a private password."
+            : "Your one-time login code is only for account setup. Choose a password you have not used elsewhere."}
         </p>
         {passwordError && (
           <p className="school-portal__error" role="alert">
@@ -1664,7 +1665,7 @@ function PortalPasswordChange({ member, onComplete }) {
           </p>
         )}
         <label>
-          One-time login code
+          {member.role === "parent" ? "One-time child student ID" : "One-time login code"}
           <input
             type="password"
             autoComplete="current-password"
@@ -1723,6 +1724,9 @@ function PortalPasswordChange({ member, onComplete }) {
 }
 
 function ParentDashboard({ dashboard }) {
+  const [selectedChildId, setSelectedChildId] = useState(
+    dashboard.children[0]?.id || "",
+  )
   const [passwords, setPasswords] = useState({
     currentPassword: "",
     newPassword: "",
@@ -1762,94 +1766,152 @@ function ParentDashboard({ dashboard }) {
 
   return (
     <div className="school-portal__parent">
-      <section className="school-portal__parent-intro">
+      <section className="school-portal__parent-hero">
         <div>
-          <p className="school-portal__eyebrow">FAMILY OVERVIEW</p>
+          <p className="school-portal__eyebrow">PARENT PORTAL</p>
           <h1>Welcome, {dashboard.profile.fullName}</h1>
-          <p>
-            Updates and learning records for students linked to your account.
-          </p>
+          <p>Follow your children's attendance, results and school updates in one connected place.</p>
         </div>
         <span>
-          <Users size={20} /> {dashboard.children.length} linked{" "}
-          {dashboard.children.length === 1 ? "student" : "students"}
+          <Users size={20} />
+          {dashboard.children.length} linked {dashboard.children.length === 1 ? "child" : "children"}
         </span>
       </section>
-      <div className="school-portal__parent-grid">
-        {dashboard.children.map(({ id, fullName, dashboard: child }) => (
-          <article
-            className="school-portal__panel school-portal__parent-child"
-            key={id}
-          >
-            <header>
+
+      {dashboard.children.length > 1 && (
+        <nav className="school-portal__parent-children" aria-label="Choose a child">
+          {dashboard.children.map((child) => (
+            <button
+              type="button"
+              key={child.id}
+              className={selectedChildId === child.id ? "is-active" : ""}
+              onClick={() => setSelectedChildId(child.id)}
+            >
               <span>
-                <GraduationCap size={19} />
+                {child.fullName
+                  .split(/\s+/)
+                  .slice(0, 2)
+                  .map((part) => part[0])
+                  .join("")
+                  .toUpperCase()}
               </span>
-              <div>
-                <h2>{fullName}</h2>
-                <p>
-                  {child.schoolClass?.name || "Class not assigned"}
-                  {child.schoolClass?.academicYear
-                    ? ` · ${child.schoolClass.academicYear}`
-                    : ""}
-                </p>
+              <b>{child.fullName}</b>
+            </button>
+          ))}
+        </nav>
+      )}
+
+      {dashboard.children.length ? (
+        (() => {
+          const selectedChild =
+            dashboard.children.find((child) => child.id === selectedChildId) ||
+            dashboard.children[0]
+          const child = selectedChild.dashboard
+          const attendanceRate = child.attendance.total
+            ? Math.round(
+                ((child.attendance.present + child.attendance.late) /
+                  child.attendance.total) *
+                  100,
+              )
+            : null
+          const publishedResults = child.assessments.filter(
+            (item) => item.score !== null && item.score !== undefined,
+          )
+
+          return (
+            <>
+              <section className="school-portal__parent-profile">
+                <div className="school-portal__parent-profile-avatar">
+                  {selectedChild.fullName
+                    .split(/\s+/)
+                    .slice(0, 2)
+                    .map((part) => part[0])
+                    .join("")
+                    .toUpperCase()}
+                </div>
+                <div>
+                  <p>SELECTED CHILD</p>
+                  <h2>{selectedChild.fullName}</h2>
+                  <span>
+                    {child.schoolClass?.name || "Class not assigned"}
+                    {child.schoolClass?.academicYear
+                      ? ` · ${child.schoolClass.academicYear}`
+                      : ""}
+                  </span>
+                </div>
+              </section>
+
+              <div className="school-portal__stats school-portal__parent-stats">
+                <article className="school-portal__stat">
+                  <span><CalendarCheck size={18} /></span>
+                  <small>Attendance</small>
+                  <strong>{attendanceRate === null ? "—" : `${attendanceRate}%`}</strong>
+                </article>
+                <article className="school-portal__stat">
+                  <span><GraduationCap size={18} /></span>
+                  <small>Published results</small>
+                  <strong>{publishedResults.length}</strong>
+                </article>
+                <article className="school-portal__stat">
+                  <span><BookOpen size={18} /></span>
+                  <small>Subjects</small>
+                  <strong>{child.subjects?.length || 0}</strong>
+                </article>
               </div>
-            </header>
-            <div className="school-portal__parent-stats">
-              <div>
-                <span>Attendance</span>
-                <strong>
-                  {child.attendance.total
-                    ? `${Math.round(((child.attendance.present + child.attendance.late) / child.attendance.total) * 100)}%`
-                    : "—"}
-                </strong>
-                <small>{child.attendance.total} recorded sessions</small>
-              </div>
-              <div>
-                <span>Published results</span>
-                <strong>
-                  {
-                    child.assessments.filter(
-                      (item) => item.score !== null && item.score !== undefined,
-                    ).length
-                  }
-                </strong>
-                <small>Visible assessments</small>
-              </div>
-            </div>
-            <h3>Published results</h3>
-            {child.assessments.length ? (
-              <div className="school-portal__parent-results">
-                {child.assessments.map((assessment) => (
-                  <div key={assessment.id}>
-                    <span>
-                      <strong>{assessment.title}</strong>
-                      <small>{assessment.subjectName || "Assessment"}</small>
-                    </span>
-                    <b>
-                      {assessment.score == null
-                        ? "Pending"
-                        : `${assessment.score} / ${assessment.maximumScore}`}
-                    </b>
+
+              <section className="school-portal__panel school-portal__parent-results-panel">
+                <div className="school-portal__panel-heading">
+                  <div>
+                    <GraduationCap size={18} />
+                    <h2>{selectedChild.fullName}'s results</h2>
                   </div>
-                ))}
-              </div>
-            ) : (
-              <p className="school-portal__empty">
-                No results have been published for this student yet.
-              </p>
-            )}
-          </article>
-        ))}
-        {!dashboard.children.length && (
-          <section className="school-portal__panel">
-            <p className="school-portal__empty">
-              No active student records are currently linked to this account.
-              Contact the school office if this seems incorrect.
-            </p>
-          </section>
-        )}
-      </div>
+                  <span>{publishedResults.length} published</span>
+                </div>
+                {child.assessments.length ? (
+                  <div className="school-portal__table-wrap">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Assessment</th>
+                          <th>Subject</th>
+                          <th>Score</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {child.assessments.map((assessment) => (
+                          <tr key={assessment.id}>
+                            <td>
+                              <strong>{assessment.title}</strong>
+                              <small>{assessment.type || "Assessment"}</small>
+                            </td>
+                            <td>{assessment.subjectName || assessment.subject || "—"}</td>
+                            <td>
+                              {assessment.score == null
+                                ? "Pending"
+                                : `${assessment.score} / ${assessment.maximumScore}`}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <p className="school-portal__empty">
+                    No results have been published for this student yet.
+                  </p>
+                )}
+              </section>
+            </>
+          )
+        })()
+      ) : (
+        <section className="school-portal__panel">
+          <p className="school-portal__empty">
+            No active student records are currently linked to this account.
+            Contact the school office if this seems incorrect.
+          </p>
+        </section>
+      )}
       <section className="school-portal__panel school-portal__parent-feed">
         <div className="school-portal__panel-heading">
           <div>
@@ -2331,7 +2393,7 @@ export default function SchoolPortalPage({
                 {pageError}
               </p>
             )}
-            {member.mustChangePassword && member.role !== "parent" ? (
+            {member.mustChangePassword ? (
               <PortalPasswordChange
                 member={member}
                 onComplete={async () => {
@@ -2639,7 +2701,7 @@ export default function SchoolPortalPage({
                   )}
                   <small id="portal-pin-help">
                     {loginRole === "parent"
-                      ? "Use the phone number registered by your school and your parent portal password."
+                      ? "Use the registered guardian phone number. For first-time sign-in, use one linked child’s student ID as the password."
                       : loginRole === "teacher"
                         ? "Use the staff access code and password issued by your school."
                         : studentCodeReady

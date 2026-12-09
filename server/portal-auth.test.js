@@ -292,9 +292,43 @@ test("parent login requires the school password and starts a parent session", as
   assert.deepEqual(started, { memberId: "91", role: "parent", schoolId: "42" })
   assert.equal(result.body.member.role, "parent")
   assert.equal(result.body.member.phone, parent.phone)
-  assert.equal(result.body.member.mustChangePassword, false)
+  assert.equal(result.body.member.mustChangePassword, true)
   assert.equal(result.body.member.premiumAccess, true)
   assert.equal(result.body.member.accessCode, undefined)
+})
+
+test("first-time parent login accepts one linked child's student ID", async () => {
+  const parent = {
+    id: "91",
+    school_id: "42",
+    full_name: "Avery Family",
+    phone: "+2348012345678",
+    password_hash: "first-child-hash",
+    must_change_password: true,
+  }
+  const result = await postLogin(
+    {
+      schoolSlug: "bright-future",
+      role: "parent",
+      phone: "+2348012345678",
+      password: "482193",
+    },
+    {
+      findSchool: async () => school,
+      findParent: async () => parent,
+      findParentStudentAccessPins: async (schoolId, parentId) => {
+        assert.equal(schoolId, "42")
+        assert.equal(parentId, "91")
+        return ["482193", "482194"]
+      },
+      comparePassword: async () => false,
+      findEntitlement: async () => ({ plan: "premium" }),
+      startSession: async () => {},
+    },
+  )
+  assert.equal(result.status, 200)
+  assert.equal(result.body.member.role, "parent")
+  assert.equal(result.body.member.mustChangePassword, true)
 })
 
 test("parent login does not authenticate with a matching phone alone", async () => {

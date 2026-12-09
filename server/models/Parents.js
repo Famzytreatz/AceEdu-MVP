@@ -50,6 +50,33 @@ export async function findActiveParentById(schoolId, parentId) {
   return data
 }
 
+export async function findParentStudentAccessPins(schoolId, parentId) {
+  const { data: links, error: linksError } = await supabase
+    .from("parent_student_links")
+    .select("student_id")
+    .eq("school_id", schoolId)
+    .eq("parent_id", parentId)
+
+  if (linksError) throw linksError
+
+  if (!links.length) return []
+
+  const studentIds = links.map((link) => String(link.student_id))
+  const { data: students, error: studentsError } = await supabase
+    .from("enrollments")
+    .select("access_pin")
+    .eq("school_id", schoolId)
+    .eq("role", "student")
+    .eq("status", "Active")
+    .in("id", studentIds)
+
+  if (studentsError) throw studentsError
+
+  return students
+    .map((student) => String(student.access_pin || "").trim().toUpperCase())
+    .filter(Boolean)
+}
+
 export async function listSchoolParents(schoolId) {
   const {
     data: parentRows,

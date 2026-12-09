@@ -10,6 +10,7 @@ import {
 import {
   findActiveParentById,
   findParentByPhone,
+  findParentStudentAccessPins,
   updateParentPassword,
 } from "../models/Parents.js"
 
@@ -65,7 +66,7 @@ function memberResponse(member, school, premiumAccess) {
       member.hasPortalPassword ?? Boolean(member.password_hash),
 
     ...(member.role === "parent"
-      ? { mustChangePassword: false }
+      ? { mustChangePassword: Boolean(member.must_change_password) }
       : member.must_change_password === undefined
         ? {}
         : { mustChangePassword: member.must_change_password }),
@@ -90,6 +91,7 @@ export function createPortalAuthRouter({
   findActiveEnrollment = findActivePortalEnrollmentById,
   findParent = findParentByPhone,
   findActiveParent = findActiveParentById,
+  findParentStudentAccessPins: findParentLinkedStudentPins = findParentStudentAccessPins,
   setParentPassword = updateParentPassword,
 
   findEntitlement = getSchoolEntitlement,
@@ -142,10 +144,21 @@ export function createPortalAuthRouter({
             code: "PARENT_SETUP_CODE_EXPIRED",
           })
         }
-        if (
-          !parent ||
-          !(await comparePassword(credentials.password, parent.password_hash))
-        ) {
+        let passwordMatches =
+          Boolean(parent) &&
+          Boolean(await comparePassword(credentials.password, parent.password_hash))
+
+        if (!passwordMatches && parent?.must_change_password) {
+          const studentPins = await findParentLinkedStudentPins(
+            school._id,
+            parent.id,
+          )
+          passwordMatches = studentPins.includes(
+            credentials.password.trim().toUpperCase(),
+          )
+        }
+
+        if (!parent || !passwordMatches) {
           return res
             .status(401)
             .json({ error: "Parent sign-in details are incorrect." })

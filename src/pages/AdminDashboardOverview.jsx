@@ -419,7 +419,7 @@ export default function AdminDashboardOverview({
         <section className="ace-hero">
           <div className="ace-hero__copy">
             <span className="ace-live-label"><i /> SCHOOL OVERVIEW</span>
-            <h2>{greeting}, {school.adminName?.trim().split(/\s+/)[0] || "Admin"} <span aria-hidden="true">ðŸ‘‹</span></h2>
+            <h2>{greeting}, {school.adminName?.trim().split(/\s+/)[0] || "Admin"} <span aria-hidden="true">👋</span></h2>
             <p>Here’s what’s happening at <strong>{school.schoolName}</strong> today.</p>
             <div className="ace-hero__meta">
               <span><CalendarDays size={15} /> {dateLabel}</span>
@@ -671,5 +671,4 @@ export default function AdminDashboardOverview({
     </section>
   )
 }
-
 

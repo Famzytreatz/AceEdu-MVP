@@ -83,6 +83,7 @@ teacherRouter.use(
 
 parentRouter.use(
   requirePortalMember("parent"),
+  requirePasswordChangeComplete,
   requireEntitlement("parentPortal"),
 )
 

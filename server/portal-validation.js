@@ -102,10 +102,10 @@ export function validateParentPortalLogin(body = {}) {
   }
   if (
     typeof body.password !== "string" ||
-    body.password.length < 8 ||
+    body.password.length < 6 ||
     body.password.length > 128
   ) {
-    throw new Error("Enter the password issued by your school.")
+    throw new Error("Enter the child student ID or password issued by your school.")
   }
 
   return {

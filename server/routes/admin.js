@@ -234,7 +234,7 @@ router.post(
             parentPortal = { status: "entitlement_check_failed" }
           }
           if (parentPortalEnabled) {
-            const setupCode = randomBytes(9).toString("base64url")
+            const setupCode = enrollment.accessPin
             const setupCodeExpiresAt = new Date(
               Date.now() + 24 * 60 * 60 * 1000,
             ).toISOString()
