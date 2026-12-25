@@ -736,29 +736,42 @@ export default function PremiumAcademicSetup({
                   !hasPromotionCandidates ||
                   hasUnmappedPromotions
                 }
-                onClick={() =>
+                onClick={() => {
+                  const assignments = promotionGroups
+                    .filter(
+                      (group) =>
+                        group.nextLevel &&
+                        group.targetClassId &&
+                        group.selectedStudentIds.length > 0,
+                    )
+                    .map((group) => ({
+                      sourceClassId: group.sourceClass.id,
+                      targetClassId: group.targetClassId,
+                      studentIds: group.selectedStudentIds,
+                    }))
+                  const selectedCount = assignments.reduce(
+                    (total, assignment) =>
+                      total + assignment.studentIds.length,
+                    0,
+                  )
+                  if (
+                    !window.confirm(
+                      `Promote ${selectedCount} selected students from ${sourceAcademicYear.name} into ${currentAcademicYear.name}? Their previous-year roster history will be preserved.`,
+                    )
+                  ) {
+                    return
+                  }
                   void submit(
                     () =>
                       promoteStudents({
                         sourceYearId: sourceAcademicYear.id,
                         targetYearId: currentAcademicYear.id,
-                        assignments: promotionGroups
-                          .filter(
-                            (group) =>
-                              group.nextLevel &&
-                              group.targetClassId &&
-                              group.selectedStudentIds.length > 0,
-                          )
-                          .map((group) => ({
-                            sourceClassId: group.sourceClass.id,
-                            targetClassId: group.targetClassId,
-                            studentIds: group.selectedStudentIds,
-                          })),
+                        assignments,
                       }),
                     ({ promoted }) =>
                       `${promoted} students promoted into ${currentAcademicYear.name}.`,
                   )
-                }
+                }}
               >
                 Review and confirm promotion
               </button>
