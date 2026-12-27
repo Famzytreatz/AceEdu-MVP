@@ -14,11 +14,10 @@ import { config } from "./config.js"
 
 import { logError } from "./error-logging.js"
 
-import { supabase } from "./supabase.js"
-
 import { requireAllowedOrigin, requireSchool } from "./security.js"
 
-import { SupabaseSessionStore } from "./session-store.js"
+import { PostgresSessionStore } from "./session-store.js"
+import { verifyDatabaseConnection } from "./database.js"
 
 import adminRouter from "./routes/admin.js"
 
@@ -31,6 +30,7 @@ import schoolsRouter from "./routes/schools.js"
 import portalAuthRouter from "./routes/portal-auth.js"
 
 import { parentRouter, studentRouter, teacherRouter } from "./routes/portal.js"
+import { handleLocalFileRequest } from "./supabase.js"
 
 export function createApp() {
   const app = express()
@@ -39,7 +39,7 @@ export function createApp() {
 
   if (config.trustProxy) app.set("trust proxy", 1)
 
-  const store = new SupabaseSessionStore(supabase)
+  const store = new PostgresSessionStore()
 
   app.use(helmet())
 
@@ -47,10 +47,21 @@ export function createApp() {
   app.use((req, res, next) => {
     if (
       req.method === "POST" &&
+      req.path.startsWith("/api/files/")
+    ) {
+      return express.raw({ limit: "15mb", type: "*/*" })(req, res, next)
+    }
+    return next()
+  })
+  app.use(handleLocalFileRequest)
+  app.use((req, res, next) => {
+    if (
+      req.method === "POST" &&
       req.path === "/api/portal/teacher/classroom/posts"
     ) {
       return next()
     }
+    if (req.path.startsWith("/api/files/")) return next()
     return jsonParser(req, res, next)
   })
 
@@ -124,7 +135,16 @@ export function createApp() {
     message: { error: "Too many platform sign-in attempts. Try again later." },
   })
 
-  app.get("/api/health", (_req, res) => res.json({ status: "ok" }))
+  app.get("/api/health", async (_req, res, next) => {
+    try {
+      if (config.databaseUrl) {
+        await verifyDatabaseConnection()
+      }
+      return res.json({ status: "ok", database: "postgresql" })
+    } catch (error) {
+      return next(error)
+    }
+  })
 
   app.use("/api/auth/register", registrationLimiter)
 

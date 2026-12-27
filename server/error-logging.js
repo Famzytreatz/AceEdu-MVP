@@ -2,12 +2,19 @@ import { config } from "./config.js"
 
 function redact(value) {
   let result = String(value)
-  for (const secret of [config.supabaseServiceRoleKey, config.sessionSecret]) {
+  for (const secret of [
+    config.databaseUrl,
+    config.migrationDatabaseUrl,
+    config.sessionSecret,
+  ]) {
     if (secret) result = result.replaceAll(secret, "[REDACTED]")
   }
   return result.replace(
     /\b(authorization|cookie|set-cookie|password|access_token|refresh_token|id_token|token|secret|service_role_key)\s*[:=]\s*(?:"[^"]*"|'[^']*'|Bearer\s+)?[^\s,;]+/gi,
     "$1=[REDACTED]",
+  ).replace(
+    /\bCookie\s*:\s*[^,;\r\n]+/gi,
+    "Cookie=[REDACTED]",
   )
 }
 

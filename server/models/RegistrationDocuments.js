@@ -43,6 +43,8 @@ function safeFileName(value) {
 
 function signedUrlAbsolute(value) {
   if (/^https?:\/\//i.test(value)) return value
+  if (value.startsWith("/")) return value
+  if (!config.supabaseUrl) return value
   return `${config.supabaseUrl.replace(/\/$/, "")}/storage/v1${value.startsWith("/") ? "" : "/"}${value}`
 }
 

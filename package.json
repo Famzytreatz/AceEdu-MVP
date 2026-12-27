@@ -15,10 +15,12 @@
     "preview": "vite preview",
     "format": "oxfmt",
     "test:server": "node --test",
+    "neon:generate-migrations": "node server/scripts/generate-neon-migrations.js",
+    "neon:migrate": "node server/scripts/migrate-neon.js",
+    "neon:migrate-data": "node server/scripts/migrate-data-neon.js",
     "create:platform-operator": "node server/scripts/create-platform-operator.js"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.118.0",
     "bcryptjs": "^3.0.2",
     "dotenv": "^16.4.7",
     "express": "^5.1.0",
@@ -26,6 +28,7 @@
     "express-session": "^1.18.1",
     "helmet": "^8.0.0",
     "lucide-react": "^0.468.0",
+    "pg": "^8.23.1",
     "qrcode": "^1.5.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

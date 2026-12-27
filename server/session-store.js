@@ -1,5 +1,5 @@
 import session from "express-session"
-import { supabase } from "./supabase.js"
+import { pool } from "./database.js"
 
 function sessionExpiry(sessionData) {
   const expiry = sessionData.cookie?.expires
@@ -16,13 +16,8 @@ function complete(operation, callback) {
   )
 }
 
-async function cleanupExpiredSessions(client, now) {
-  const { error } = await client.from("sessions").delete().lte("expire", new Date(now).toISOString())
-  if (error) throw error
-}
-
-export class SupabaseSessionStore extends session.Store {
-  constructor(client = supabase) {
+export class PostgresSessionStore extends session.Store {
+  constructor(client = pool) {
     super()
     this.client = client
     this.lastCleanupAt = 0
@@ -31,14 +26,11 @@ export class SupabaseSessionStore extends session.Store {
   get(sid, callback) {
     complete(
       (async () => {
-        const { data, error } = await this.client
-          .from("sessions")
-          .select("sess")
-          .eq("sid", sid)
-          .gt("expire", new Date().toISOString())
-          .maybeSingle()
-        if (error) throw error
-        return data?.sess ?? null
+        const result = await this.client.query(
+          "select sess from public.sessions where sid = $1 and expire > now()",
+          [sid],
+        )
+        return result.rows[0]?.sess ?? null
       })(),
       callback,
     )
@@ -49,15 +41,20 @@ export class SupabaseSessionStore extends session.Store {
       (async () => {
         const now = Date.now()
         if (now - this.lastCleanupAt > 15 * 60 * 1000) {
-          await cleanupExpiredSessions(this.client, now)
+          await this.client.query(
+            "delete from public.sessions where expire <= $1",
+            [new Date(now).toISOString()],
+          )
           this.lastCleanupAt = now
         }
 
-        const { error } = await this.client.from("sessions").upsert(
-          { sid, sess: sessionData, expire: sessionExpiry(sessionData) },
-          { onConflict: "sid" },
+        await this.client.query(
+          `insert into public.sessions (sid, sess, expire)
+           values ($1, $2::jsonb, $3)
+           on conflict (sid) do update
+           set sess = excluded.sess, expire = excluded.expire`,
+          [sid, JSON.stringify(sessionData), sessionExpiry(sessionData)],
         )
-        if (error) throw error
       })(),
       callback,
     )
@@ -66,17 +63,10 @@ export class SupabaseSessionStore extends session.Store {
   touch(sid, sessionData, callback) {
     complete(
       (async () => {
-        const now = Date.now()
-        if (now - this.lastCleanupAt > 15 * 60 * 1000) {
-          await cleanupExpiredSessions(this.client, now)
-          this.lastCleanupAt = now
-        }
-
-        const { error } = await this.client
-          .from("sessions")
-          .update({ expire: sessionExpiry(sessionData) })
-          .eq("sid", sid)
-        if (error) throw error
+        await this.client.query(
+          "update public.sessions set expire = $1 where sid = $2",
+          [sessionExpiry(sessionData), sid],
+        )
       })(),
       callback,
     )
@@ -85,8 +75,10 @@ export class SupabaseSessionStore extends session.Store {
   destroy(sid, callback) {
     complete(
       (async () => {
-        const { error } = await this.client.from("sessions").delete().eq("sid", sid)
-        if (error) throw error
+        await this.client.query(
+          "delete from public.sessions where sid = $1",
+          [sid],
+        )
       })(),
       callback,
     )

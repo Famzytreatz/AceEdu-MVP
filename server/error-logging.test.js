@@ -1,7 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 
-import { config } from "./config.js"
 import { logError } from "./error-logging.js"
 
 test("request error logging preserves safe context and redacts secrets", () => {
@@ -11,7 +10,7 @@ test("request error logging preserves safe context and redacts secrets", () => {
 
   try {
     const error = new Error(
-      `failed with ${config.supabaseServiceRoleKey} and Cookie: session-value, Authorization: Bearer access-token`,
+      `failed with password=database-password and Cookie: session-value, Authorization: Bearer access-token`,
       { cause: Object.assign(new Error("socket reset"), { code: "ECONNRESET" }) },
     )
     logError("AceEdu API request failed:", error, {
@@ -29,7 +28,7 @@ test("request error logging preserves safe context and redacts secrets", () => {
   assert.equal(details.name, "Error")
   assert.equal(details.cause.code, "ECONNRESET")
   assert.match(details.message, /\[REDACTED\]/)
-  assert.equal(details.message.includes(config.supabaseServiceRoleKey), false)
+  assert.doesNotMatch(details.message, /database-password/)
   assert.doesNotMatch(details.message, /session-value/)
   assert.doesNotMatch(details.message, /access-token/)
 })
