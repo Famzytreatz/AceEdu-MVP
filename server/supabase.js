@@ -1,16 +1,11 @@
-import { createHmac, timingSafeEqual } from "node:crypto"
-import fs from "node:fs/promises"
-import path from "node:path"
 import { pool } from "./database.js"
 import { config } from "./config.js"
-
-const allowedBucketNames = new Set([
-  "school-classroom-files",
-  "aceedu-registration-documents",
-])
-const storageRoot = path.resolve(
-  process.env.LOCAL_FILE_STORAGE_DIR || "data/files",
-)
+import {
+  LocalObjectStorage,
+  S3CompatibleObjectStorage,
+} from "./storage.js"
+import { S3Client } from "@aws-sdk/client-s3"
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner"
 
 function identifier(value) {
   if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(value)) {
@@ -27,6 +22,7 @@ function quoteTable(table) {
 }
 
 function toPostgresValue(value) {
+  if (Array.isArray(value)) return value
   if (typeof value === "object" && value !== null) return JSON.stringify(value)
   return value
 }
@@ -49,10 +45,12 @@ class QueryBuilder {
     this.offsetValue = null
     this.upsertOptions = null
     this.values = []
+    this.countMode = null
   }
 
-  select(columns = "*") {
+  select(columns = "*", options = {}) {
     this.columns = columns
+    this.countMode = options?.count || null
     return this
   }
 
@@ -333,9 +331,27 @@ class QueryBuilder {
 
       const result = await pool.query(text, this.values)
       if (this.operation === "select") {
+        let count = null
+        if (this.countMode === "exact") {
+          let countText = `select count(*)::bigint as count from ${quoteTable(this.table)}`
+          const countFilters = this.filters
+          if (countFilters.length) {
+            const countValues = []
+            const oldValues = this.values
+            this.values = countValues
+            countText += this.buildWhere()
+            const countResult = await pool.query(countText, countValues)
+            this.values = oldValues
+            count = Number(countResult.rows[0].count)
+          } else {
+            const countResult = await pool.query(countText)
+            count = Number(countResult.rows[0].count)
+          }
+        }
         return {
           data: await this.hydrateRelationships(result.rows),
           error: null,
+          count,
         }
       }
       return { data: result.rows || [], error: null }
@@ -365,168 +381,39 @@ class QueryBuilder {
   }
 }
 
-class LocalStorageBucket {
-  constructor(bucket) {
-    this.bucket = bucket
-  }
-
-  async upload(storagePath, contents, options = {}) {
-    try {
-      if (!allowedBucketNames.has(this.bucket)) throw new Error("Invalid storage bucket.")
-      const target = await safeStoragePath(this.bucket, storagePath)
-      await fs.mkdir(path.dirname(target), { recursive: true })
-      await fs.writeFile(target, Buffer.isBuffer(contents) ? contents : Buffer.from(contents), {
-        flag: options.upsert === false ? "wx" : "w",
-      })
-      return { data: { path: storagePath }, error: null }
-    } catch (error) {
-      return { data: null, error }
-    }
-  }
-
-  async download(storagePath) {
-    try {
-      if (!allowedBucketNames.has(this.bucket)) throw new Error("Invalid storage bucket.")
-      const target = await safeStoragePath(this.bucket, storagePath)
-      const bytes = await fs.readFile(target)
-      return { data: new Blob([bytes]), error: null }
-    } catch (error) {
-      return { data: null, error }
-    }
-  }
-
-  async remove(storagePaths) {
-    try {
-      for (const storagePath of storagePaths) {
-        if (!allowedBucketNames.has(this.bucket)) throw new Error("Invalid storage bucket.")
-        const target = await safeStoragePath(this.bucket, storagePath)
-        await fs.rm(target, { force: true })
-      }
-      return { data: [], error: null }
-    } catch (error) {
-      return { data: null, error }
-    }
-  }
-
-  createSignedUrl(storagePath, expiresInSeconds = 60) {
-    return {
-      data: { signedUrl: createSignedUrl(this.bucket, "download", storagePath, expiresInSeconds) },
-      error: null,
-    }
-  }
-
-  createSignedUploadUrl(storagePath, options = {}) {
-    return {
-      data: {
-        signedUrl: createSignedUrl(
-          this.bucket,
-          "upload",
-          storagePath,
-          options.expiresInSeconds || 60 * 60,
-        ),
-        token: storagePath,
-      },
-      error: null,
-    }
-  }
-}
-
-async function safeStoragePath(bucket, storagePath) {
-  if (!allowedBucketNames.has(bucket) || typeof storagePath !== "string") {
-    throw new Error("Invalid storage path.")
-  }
-  const base = path.resolve(storageRoot, bucket)
-  const target = path.resolve(base, storagePath)
-  if (target !== base && !target.startsWith(`${base}${path.sep}`)) {
-    throw new Error("Invalid storage path.")
-  }
-  return target
-}
-
-function signPayload(payload) {
-  const encoded = Buffer.from(JSON.stringify(payload)).toString("base64url")
-  const signature = createHmac("sha256", config.sessionSecret)
-    .update(encoded)
-    .digest("base64url")
-  return `${encoded}.${signature}`
-}
-
-function verifySignedToken(token) {
-  const [encoded, signature] = String(token).split(".")
-  if (!encoded || !signature) return null
-  const expected = createHmac("sha256", config.sessionSecret)
-    .update(encoded)
-    .digest("base64url")
-  const a = Buffer.from(signature)
-  const b = Buffer.from(expected)
-  if (a.length !== b.length || !timingSafeEqual(a, b)) return null
-  try {
-    const payload = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8"))
-    if (!payload.expiresAt || payload.expiresAt < Date.now()) return null
-    return payload
-  } catch {
-    return null
-  }
-}
-
-function createSignedUrl(bucket, action, storagePath, expiresInSeconds) {
-  const token = signPayload({
-    bucket,
-    action,
-    storagePath,
-    expiresAt: Date.now() + expiresInSeconds * 1000,
-  })
-  if (action === "upload") {
-    return `/api/files/${encodeURIComponent(bucket)}/upload/${encodeURIComponent(token)}`
-  }
-  return `/api/files/${encodeURIComponent(bucket)}/download/${encodeURIComponent(token)}`
-}
-
-export async function handleLocalFileRequest(req, res, next) {
-  if (!req.path.startsWith("/api/files/")) return next()
-  const match = req.path.match(/^\/api\/files\/([^/]+)\/(upload|download)\/([^/]+)$/)
-  if (!match) return res.status(404).json({ error: "File not found." })
-  const bucket = decodeURIComponent(match[1])
-  const action = match[2]
-  const token = decodeURIComponent(match[3])
-  const payload = verifySignedToken(token)
+function createObjectStorage() {
   if (
-    !payload ||
-    payload.bucket !== bucket ||
-    payload.action !== action ||
-    !allowedBucketNames.has(bucket)
+    config.objectStorageEndpoint &&
+    config.objectStorageAccessKeyId &&
+    config.objectStorageSecretAccessKey
   ) {
-    return res.status(403).json({ error: "This file link is invalid or expired." })
+    const s3 = new S3Client({
+      region: config.objectStorageRegion,
+      endpoint: config.objectStorageEndpoint,
+      forcePathStyle: config.objectStorageForcePathStyle,
+      credentials: {
+        accessKeyId: config.objectStorageAccessKeyId,
+        secretAccessKey: config.objectStorageSecretAccessKey,
+      },
+    })
+    return new S3CompatibleObjectStorage({
+      s3,
+      signer: getSignedUrl,
+      endpoint: config.objectStorageEndpoint,
+      bucketName: config.objectStorageBucket,
+    })
   }
+  return new LocalObjectStorage()
+}
 
-  try {
-    const target = await safeStoragePath(bucket, payload.storagePath)
-    if (action === "upload") {
-      if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed." })
-      await fs.mkdir(path.dirname(target), { recursive: true })
-      await fs.writeFile(target, req.body)
-      return res.status(200).json({ uploaded: true })
-    }
-    if (req.method !== "GET") return res.status(405).json({ error: "Method not allowed." })
-    const bytes = await fs.readFile(target)
-    res.set("Cache-Control", "private, max-age=60")
-    res.set("Content-Type", "application/octet-stream")
-    res.set("Content-Disposition", "inline")
-    return res.send(bytes)
-  } catch (error) {
-    if (error?.code === "ENOENT") {
-      return res.status(404).json({ error: "File not found." })
-    }
-    return next(error)
-  }
+export function handleObjectStorageRequest(req, res, next) {
+  return createObjectStorage().handleRequest(req, res, next)
 }
 
 class PostgresCompatibilityClient {
   constructor(client) {
     this.client = client
-    this.storage = {
-      from: (bucket) => new LocalStorageBucket(bucket),
-    }
+    this.storage = createObjectStorage()
   }
 
   from(table) {
@@ -547,7 +434,7 @@ class PostgresCompatibilityClient {
           if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(name)) {
             throw new Error("Invalid PostgreSQL function argument name.")
           }
-          return `${identifier(name)} => $${values.length}`
+          return `${name} => $${values.length}`
         })
         text = `select * from public.${identifier(functionName)}(${namedArguments.join(", ")})`
       } else {

@@ -30,7 +30,7 @@ import schoolsRouter from "./routes/schools.js"
 import portalAuthRouter from "./routes/portal-auth.js"
 
 import { parentRouter, studentRouter, teacherRouter } from "./routes/portal.js"
-import { handleLocalFileRequest } from "./supabase.js"
+import { handleObjectStorageRequest } from "./supabase.js"
 
 export function createApp() {
   const app = express()
@@ -53,7 +53,7 @@ export function createApp() {
     }
     return next()
   })
-  app.use(handleLocalFileRequest)
+  app.use(handleObjectStorageRequest)
   app.use((req, res, next) => {
     if (
       req.method === "POST" &&

@@ -852,10 +852,9 @@ export async function createRegistrationDocumentUpload(formId, file) {
   )
 
   const uploadResponse = await fetch(reservation.upload.signedUrl, {
-    method: "POST",
+    method: "PUT",
     headers: {
       "Content-Type": file.type,
-      "x-upsert": "false",
     },
     body: file,
   })
