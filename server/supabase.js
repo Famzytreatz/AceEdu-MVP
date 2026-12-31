@@ -27,12 +27,21 @@ function toPostgresValue(value) {
   return value
 }
 
+const jsonRpcArguments = new Set([
+  "promotion_assignments",
+  "attendance_entries",
+  "assessment_results",
+  "selected_subjects",
+  "submitted_answers",
+  "linked_student_ids",
+])
+
 function normalizeError(error) {
   if (!error) return null
   return error
 }
 
-class QueryBuilder {
+export class QueryBuilder {
   constructor(client, table, operation = "select") {
     this.client = client
     this.table = table
@@ -46,6 +55,7 @@ class QueryBuilder {
     this.upsertOptions = null
     this.values = []
     this.countMode = null
+    this.cardinality = null
   }
 
   select(columns = "*", options = {}) {
@@ -163,7 +173,7 @@ class QueryBuilder {
       case "is":
         return value === null
           ? `${column} is null`
-          : `${column} is ${this.parameter(value)}`
+          : `${column} = ${this.parameter(value)}`
       case "not":
         if (filter.value.operator === "is" && filter.value.value === null) {
           return `${column} is not null`
@@ -175,11 +185,33 @@ class QueryBuilder {
   }
 
   buildColumns() {
-    if (this.columns === "*") return "*"
-    return this.parseSelections()
+    if (this.columns === "*") {
+      this.hiddenColumns = new Set()
+      return "*"
+    }
+    const selections = this.parseSelections()
+    const columns = selections
       .filter((selection) => !selection.nested)
-      .map((selection) => identifier(selection.column))
-      .join(", ") || "*"
+      .map((selection) => selection.column)
+    const selectedColumns = new Set(columns)
+    this.hiddenColumns = new Set()
+    const relationshipKeys = {
+      class_level: "class_level_id",
+      subject: "subject_id",
+      rules: "class_level_id",
+      subjects: "id",
+    }
+    for (const selection of selections.filter((item) => item.nested)) {
+      const key = relationshipKeys[selection.alias]
+      if (!key) {
+        throw new Error(`Unsupported nested relationship: ${selection.alias}`)
+      }
+      if (!selectedColumns.has(key) && !selectedColumns.has("*")) {
+        columns.push(key)
+        this.hiddenColumns.add(key)
+      }
+    }
+    return columns.map(identifier).join(", ") || "*"
   }
 
   parseSelections() {
@@ -212,44 +244,82 @@ class QueryBuilder {
 
   async hydrateRelationships(rows) {
     const nestedSelections = this.parseSelections().filter((selection) => selection.nested)
+    const relationships = {
+      class_level: "school_class_levels",
+      subject: "school_subject_options",
+      rules: "school_class_subject_rules",
+      subjects: "school_subject_options",
+    }
+    for (const selection of nestedSelections) {
+      if (relationships[selection.alias] !== selection.table) {
+        throw new Error(`Unsupported nested relationship: ${selection.alias}`)
+      }
+    }
     if (!nestedSelections.length || !rows.length) return rows
 
     for (const selection of nestedSelections) {
       for (const row of rows) {
         let related = null
+        const schoolId =
+          row.school_id ??
+          this.filters.find(
+            (filter) => filter.column === "school_id" && filter.operator === "eq",
+          )?.value
         if (selection.alias === "class_level" && row.class_level_id) {
-          const result = await pool.query(
+          if (selection.table !== "school_class_levels" || !schoolId) {
+            throw new Error(`Unsupported nested relationship: ${selection.alias}`)
+          }
+          const result = await this.client.query(
             `select ${selection.columns.map(identifier).join(", ")}
              from public."school_class_levels"
              where id = $1 and school_id = $2`,
-            [row.class_level_id, row.school_id],
+            [row.class_level_id, schoolId],
           )
           related = result.rows[0] ?? null
         } else if (selection.alias === "subject" && row.subject_id) {
-          const result = await pool.query(
+          if (selection.table !== "school_subject_options" || !schoolId) {
+            throw new Error(`Unsupported nested relationship: ${selection.alias}`)
+          }
+          const result = await this.client.query(
             `select ${selection.columns.map(identifier).join(", ")}
              from public."school_subject_options"
-             where id = $1`,
-            [row.subject_id],
+             where id = $1 and school_id = $2`,
+            [row.subject_id, schoolId],
           )
           related = result.rows[0] ?? null
         } else if (selection.alias === "rules" && row.class_level_id) {
-          const result = await pool.query(
+          if (selection.table !== "school_class_subject_rules" || !schoolId) {
+            throw new Error(`Unsupported nested relationship: ${selection.alias}`)
+          }
+          const result = await this.client.query(
             `select ${selection.columns.map(identifier).join(", ")}
              from public."school_class_subject_rules"
              where school_id = $1 and class_level_id = $2`,
-            [row.school_id, row.class_level_id],
+            [schoolId, row.class_level_id],
           )
           related = result.rows[0] ?? null
         } else if (selection.alias === "subjects" && row.id) {
-          const result = await pool.query(
+          if (selection.table !== "school_subject_options" || !schoolId) {
+            throw new Error(`Unsupported nested relationship: ${selection.alias}`)
+          }
+          const result = await this.client.query(
             `select ${selection.columns.map(identifier).join(", ")}
              from public."school_subject_options"
              where school_id = $1 and class_level_id = $2
              order by name`,
-            [row.school_id, row.id],
+            [schoolId, row.id],
           )
           related = result.rows
+        } else if (
+          ["class_level", "subject", "rules", "subjects"].includes(
+            selection.alias,
+          )
+        ) {
+          if (!selection.table) {
+            throw new Error(`Unsupported nested relationship: ${selection.alias}`)
+          }
+        } else {
+          throw new Error(`Unsupported nested relationship: ${selection.alias}`)
         }
         row[selection.alias] = related
       }
@@ -283,8 +353,12 @@ class QueryBuilder {
             .map((order) => `${identifier(order.column)} ${order.ascending ? "asc" : "desc"}`)
             .join(", ")}`
         }
-        if (Number.isInteger(this.limitValue)) {
-          text += ` limit ${this.limitValue}`
+        const effectiveLimit =
+          this.cardinality && !Number.isInteger(this.limitValue)
+            ? 2
+            : this.limitValue
+        if (Number.isInteger(effectiveLimit)) {
+          text += ` limit ${effectiveLimit}`
         }
         if (Number.isInteger(this.offsetValue)) {
           text += ` offset ${this.offsetValue}`
@@ -329,7 +403,7 @@ class QueryBuilder {
         if (returning) text += ` returning ${this.buildColumns()}`
       }
 
-      const result = await pool.query(text, this.values)
+      const result = await this.client.query(text, this.values)
       if (this.operation === "select") {
         let count = null
         if (this.countMode === "exact") {
@@ -340,21 +414,69 @@ class QueryBuilder {
             const oldValues = this.values
             this.values = countValues
             countText += this.buildWhere()
-            const countResult = await pool.query(countText, countValues)
+            const countResult = await this.client.query(countText, countValues)
             this.values = oldValues
             count = Number(countResult.rows[0].count)
           } else {
-            const countResult = await pool.query(countText)
+            const countResult = await this.client.query(countText)
             count = Number(countResult.rows[0].count)
           }
         }
+        const rows = await this.hydrateRelationships(result.rows)
+        for (const row of rows) {
+          for (const column of this.hiddenColumns || []) delete row[column]
+        }
+        if (this.cardinality === "single" && rows.length !== 1) {
+          return {
+            data: null,
+            error: {
+              code: "PGRST116",
+              message: `Expected exactly one row, received ${rows.length}.`,
+            },
+            count,
+          }
+        }
+        if (this.cardinality === "maybeSingle" && rows.length > 1) {
+          return {
+            data: null,
+            error: {
+              code: "PGRST116",
+              message: `Expected zero or one row, received ${rows.length}.`,
+            },
+            count,
+          }
+        }
         return {
-          data: await this.hydrateRelationships(result.rows),
+          data: this.cardinality ? rows[0] ?? null : rows,
           error: null,
           count,
         }
       }
-      return { data: result.rows || [], error: null }
+      if (
+        this.cardinality === "single" &&
+        result.rows.length !== 1
+      ) {
+        return {
+          data: null,
+          error: {
+            code: "PGRST116",
+            message: `Expected exactly one row, received ${result.rows.length}.`,
+          },
+        }
+      }
+      if (this.cardinality === "maybeSingle" && result.rows.length > 1) {
+        return {
+          data: null,
+          error: {
+            code: "PGRST116",
+            message: `Expected zero or one row, received ${result.rows.length}.`,
+          },
+        }
+      }
+      return {
+        data: this.cardinality ? result.rows[0] ?? null : result.rows || [],
+        error: null,
+      }
     } catch (error) {
       return { data: null, error: normalizeError(error) }
     }
@@ -365,19 +487,13 @@ class QueryBuilder {
   }
 
   single() {
-    this.limitValue = 1
-    return this.execute().then((result) => ({
-      ...result,
-      data: result.error ? null : result.data?.[0] ?? null,
-    }))
+    this.cardinality = "single"
+    return this.execute()
   }
 
   maybeSingle() {
-    this.limitValue = 1
-    return this.execute().then((result) => ({
-      ...result,
-      data: result.error ? null : result.data?.[0] ?? null,
-    }))
+    this.cardinality = "maybeSingle"
+    return this.execute()
   }
 }
 
@@ -406,14 +522,16 @@ function createObjectStorage() {
   return new LocalObjectStorage()
 }
 
+const objectStorage = createObjectStorage()
+
 export function handleObjectStorageRequest(req, res, next) {
-  return createObjectStorage().handleRequest(req, res, next)
+  return objectStorage.handleRequest(req, res, next)
 }
 
-class PostgresCompatibilityClient {
+export class PostgresCompatibilityClient {
   constructor(client) {
     this.client = client
-    this.storage = createObjectStorage()
+    this.storage = objectStorage
   }
 
   from(table) {
@@ -430,7 +548,11 @@ class PostgresCompatibilityClient {
       let values = []
       if (entries.length) {
         const namedArguments = entries.map(([name, value]) => {
-          values.push(toPostgresValue(value))
+          values.push(
+            jsonRpcArguments.has(name) && value !== null
+              ? JSON.stringify(value)
+              : toPostgresValue(value),
+          )
           if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(name)) {
             throw new Error("Invalid PostgreSQL function argument name.")
           }
@@ -440,15 +562,13 @@ class PostgresCompatibilityClient {
       } else {
         text = `select * from public.${identifier(functionName)}()`
       }
-      const result = await pool.query(text, values)
+      const result = await this.client.query(text, values)
       if (result.rows.length === 1) {
         const valuesOnly = Object.values(result.rows[0])
         if (valuesOnly.length === 1) {
           const scalar = valuesOnly[0]
           return {
-            data: typeof scalar === "string" && /^-?\d+$/.test(scalar)
-              ? Number(scalar)
-              : scalar,
+            data: scalar,
             error: null,
           }
         }

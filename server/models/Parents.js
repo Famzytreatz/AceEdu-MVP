@@ -401,7 +401,13 @@ export async function getParentPortalDashboard(schoolId, parentId) {
   ]
 
   const postGroups = await Promise.all(
-    classIds.map((classId) => getClassroomPosts(schoolId, classId)),
+    classIds.map((classId) =>
+      getClassroomPosts(schoolId, classId, {
+        schoolId: String(schoolId),
+        memberId: String(parentId),
+        role: "parent",
+      }),
+    ),
   )
 
   const classroomPosts = postGroups

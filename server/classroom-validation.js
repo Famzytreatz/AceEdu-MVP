@@ -17,6 +17,7 @@ const allowedAttachmentTypes = new Set([
 
   "image/webp",
 ])
+const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024
 
 function text(value, label, maxLength, optional = false) {
   if (
@@ -99,7 +100,7 @@ export function validateClassroomPost(body) {
   let attachment = null
 
   if (body?.attachment !== undefined && body.attachment !== null) {
-    const { name, mimeType, dataBase64 } = body.attachment
+    const { name, mimeType, path, sizeBytes } = body.attachment
 
     const safeName = text(name, "Attachment filename", 160)
 
@@ -108,22 +109,22 @@ export function validateClassroomPost(body) {
     }
 
     if (
-      typeof dataBase64 !== "string" ||
-      dataBase64.length > 7_000_000 ||
-      !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(
-        dataBase64,
-      )
+      typeof path !== "string" ||
+      path.length > 512 ||
+      path.includes("..") ||
+      !Number.isSafeInteger(sizeBytes) ||
+      sizeBytes < 1 ||
+      sizeBytes > MAX_ATTACHMENT_BYTES
     ) {
       throw new Error("The attachment is invalid or larger than 5 MB.")
     }
 
-    const size = Buffer.from(dataBase64, "base64").length
-
-    if (!size || size > 5 * 1024 * 1024) {
-      throw new Error("Attachments must be no larger than 5 MB.")
+    attachment = {
+      name: safeName.replace(/[\/\\\u0000-\u001f\u007f]/g, "_"),
+      mimeType,
+      path,
+      sizeBytes,
     }
-
-    attachment = { name: safeName, mimeType, dataBase64 }
   }
 
   return {
@@ -135,6 +136,32 @@ export function validateClassroomPost(body) {
     deadline,
     meetingUrl,
     attachment,
+  }
+}
+
+export function validateClassroomAttachmentUpload(body) {
+  const classId = String(body?.classId || "")
+  const name = text(body?.name, "Attachment filename", 160)
+  const mimeType = body?.mimeType
+  const sizeBytes = body?.sizeBytes
+
+  if (!isValidDatabaseId(classId)) throw new Error("Select a valid class.")
+  if (!allowedAttachmentTypes.has(mimeType)) {
+    throw new Error("Attach a PDF or JPEG, PNG, or WebP image.")
+  }
+  if (
+    !Number.isSafeInteger(sizeBytes) ||
+    sizeBytes < 1 ||
+    sizeBytes > MAX_ATTACHMENT_BYTES
+  ) {
+    throw new Error("Attachments must be larger than 0 bytes and no larger than 5 MB.")
+  }
+
+  return {
+    classId,
+    name: name.replace(/[\/\\\u0000-\u001f\u007f]/g, "_"),
+    mimeType,
+    sizeBytes,
   }
 }
 

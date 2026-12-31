@@ -289,14 +289,14 @@ async function getRoster(schoolId, classId) {
   }
 }
 
-async function signedAttachment(path) {
+async function signedAttachment(path, actor) {
   if (!path) return null
 
   const { data, error } = await supabase.storage
 
     .from(attachmentBucket)
 
-    .createSignedUrl(path, 60 * 60)
+    .createSignedUrl(path, 60 * 60, { actor })
 
   if (error) throw error
 
@@ -462,7 +462,7 @@ export async function getSchoolClassroom(
   }
 }
 
-export async function getClassroomPosts(schoolId, classId) {
+export async function getClassroomPosts(schoolId, classId, actor) {
   const { data: rows, error } = await supabase
 
     .from("school_classroom_posts")
@@ -553,11 +553,36 @@ export async function getClassroomPosts(schoolId, classId) {
 
       attachmentName: row.attachment_name,
 
-      attachmentUrl: await signedAttachment(row.attachment_path),
+      attachmentUrl: await signedAttachment(row.attachment_path, actor),
 
       createdAt: row.created_at,
     })),
   )
+}
+
+export async function createClassroomAttachmentUpload(
+  schoolId,
+  teacherId,
+  { classId, name, mimeType, sizeBytes },
+) {
+  if (!(await teacherCanAccessClass(schoolId, teacherId, classId))) return null
+
+  const safeName = String(name).replace(/[^A-Za-z0-9._-]/g, "_")
+  const storagePath = `${schoolId}/${classId}/${teacherId}/${randomUUID()}-${safeName}`
+  const { data, error } = await supabase.storage
+    .from(attachmentBucket)
+    .createSignedUploadUrl(storagePath, {
+      actor: {
+        schoolId: String(schoolId),
+        memberId: String(teacherId),
+        role: "teacher",
+      },
+      contentLength: sizeBytes,
+      contentType: mimeType,
+      expiresInSeconds: 5 * 60,
+    })
+  if (error) throw error
+  return { path: storagePath, signedUrl: data.signedUrl }
 }
 
 export async function createClassroomPost(schoolId, teacherId, values) {
@@ -591,23 +616,32 @@ export async function createClassroomPost(schoolId, teacherId, values) {
   let attachmentPath = null
 
   if (values.attachment) {
-    const file = Buffer.from(values.attachment.dataBase64, "base64")
-
-    const safeName = values.attachment.name.replace(/[^A-Za-z0-9._-]/g, "_")
-
-    attachmentPath = `${schoolId}/${values.classId}/${randomUUID()}-${safeName}`
-
-    const { error } = await supabase.storage
-
+    attachmentPath = values.attachment.path
+    const requiredPrefix = `${schoolId}/${values.classId}/${teacherId}/`
+    if (!attachmentPath.startsWith(requiredPrefix)) {
+      return null
+    }
+    const actor = {
+      schoolId: String(schoolId),
+      memberId: String(teacherId),
+      role: "teacher",
+    }
+    const { data: file, error: downloadError } = await supabase.storage
       .from(attachmentBucket)
-
-      .upload(attachmentPath, file, {
-        contentType: values.attachment.mimeType,
-
-        upsert: false,
-      })
-
-    if (error) throw error
+      .download(attachmentPath, { action: "verify-upload", actor })
+    if (downloadError || !file) {
+      const error = new Error("The uploaded classroom attachment could not be found.")
+      error.cause = downloadError
+      throw error
+    }
+    const bytes = Buffer.from(await file.arrayBuffer())
+    if (bytes.length !== values.attachment.sizeBytes || bytes.length > 5 * 1024 * 1024) {
+      const { error: cleanupError } = await supabase.storage
+        .from(attachmentBucket)
+        .remove([attachmentPath], { action: "abandon-upload", actor })
+      if (cleanupError) throw cleanupError
+      throw new Error("The uploaded classroom attachment size did not match.")
+    }
   }
 
   const { data, error } = await supabase
@@ -648,7 +682,14 @@ export async function createClassroomPost(schoolId, teacherId, values) {
 
         .from(attachmentBucket)
 
-        .remove([attachmentPath])
+        .remove([attachmentPath], {
+          action: "abandon-upload",
+          actor: {
+            schoolId: String(schoolId),
+            memberId: String(teacherId),
+            role: "teacher",
+          },
+        })
 
       if (cleanupError) throw cleanupError
     }
@@ -678,6 +719,19 @@ export async function deleteClassroomPost(schoolId, teacherId, postId) {
 
   if (!post) return false
 
+  if (post.attachment_path) {
+    const { error: storageError } = await supabase.storage
+      .from(attachmentBucket)
+      .remove([post.attachment_path], {
+        actor: {
+          schoolId: String(schoolId),
+          memberId: String(teacherId),
+          role: "teacher",
+        },
+      })
+    if (storageError) throw storageError
+  }
+
   const { error } = await supabase
 
     .from("school_classroom_posts")
@@ -691,16 +745,6 @@ export async function deleteClassroomPost(schoolId, teacherId, postId) {
     .eq("id", postId)
 
   if (error) throw error
-
-  if (post.attachment_path) {
-    const { error: storageError } = await supabase.storage
-
-      .from(attachmentBucket)
-
-      .remove([post.attachment_path])
-
-    if (storageError) throw storageError
-  }
 
   return true
 }

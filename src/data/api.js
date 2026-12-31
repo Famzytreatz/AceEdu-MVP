@@ -350,8 +350,37 @@ export async function saveStudentPortalExamDraft(examId, values) {
   return readJson(response)
 }
 
-export function createTeacherClassroomPost(values) {
-  return postJson("/api/portal/teacher/classroom/posts", values)
+export async function createTeacherClassroomPost(values) {
+  const { attachment, ...postValues } = values
+  if (attachment) {
+    const upload = await postJson(
+      "/api/portal/teacher/classroom/attachments/upload-url",
+      {
+        classId: values.classId,
+        name: attachment.name,
+        mimeType: attachment.type,
+        sizeBytes: attachment.size,
+      },
+    )
+    const response = await fetch(upload.signedUrl, {
+      method: "PUT",
+      headers: {
+        "Content-Type": attachment.type,
+        "If-None-Match": "*",
+      },
+      body: attachment,
+    })
+    if (!response.ok) {
+      throw new Error(`The attachment upload failed (HTTP ${response.status}).`)
+    }
+    postValues.attachment = {
+      path: upload.path,
+      name: attachment.name,
+      mimeType: attachment.type,
+      sizeBytes: attachment.size,
+    }
+  }
+  return postJson("/api/portal/teacher/classroom/posts", postValues)
 }
 
 export async function deleteTeacherClassroomPost(postId) {
@@ -855,6 +884,7 @@ export async function createRegistrationDocumentUpload(formId, file) {
     method: "PUT",
     headers: {
       "Content-Type": file.type,
+      "If-None-Match": "*",
     },
     body: file,
   })

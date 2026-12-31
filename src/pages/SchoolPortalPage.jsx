@@ -72,16 +72,6 @@ function Loading({ children }) {
   )
 }
 
-function readFileAsBase64(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(String(reader.result).split(",")[1])
-    reader.onerror = () =>
-      reject(new Error("The selected attachment could not be read."))
-    reader.readAsDataURL(file)
-  })
-}
-
 function IdentityCard({ member, schoolClass, schoolName }) {
   return (
     <section className="school-portal__identity-card">
@@ -714,13 +704,6 @@ function TeacherClassroomTools({ member, schoolClass }) {
     setError("")
     setNotice("")
     try {
-      const attachmentValue = attachment
-        ? {
-            name: attachment.name,
-            mimeType: attachment.type,
-            dataBase64: await readFileAsBase64(attachment),
-          }
-        : null
       await createTeacherClassroomPost({
         classId: schoolClass.id,
         subjectId: postSubjectId || null,
@@ -729,7 +712,7 @@ function TeacherClassroomTools({ member, schoolClass }) {
         contentBody: postContent,
         deadline: postType === "assignment" ? deadline : null,
         meetingUrl: meetingUrl.trim() || null,
-        attachment: attachmentValue,
+        attachment,
       })
       setPostTitle("")
       setPostContent("")

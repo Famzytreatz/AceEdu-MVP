@@ -4,6 +4,7 @@ import test from "node:test"
 
 import {
   validateClassroomPost,
+  validateClassroomAttachmentUpload,
   validateExamAnswers,
   validatePortalExam,
 } from "./classroom-validation.js"
@@ -64,6 +65,51 @@ test("validates and normalizes classroom announcements", () => {
 
       attachment: null,
     },
+  )
+})
+
+test("validates classroom attachment reservations and uploaded object references", () => {
+  assert.deepEqual(
+    validateClassroomAttachmentUpload({
+      classId: "4",
+      name: "worksheet.pdf",
+      mimeType: "application/pdf",
+      sizeBytes: 1024,
+    }),
+    {
+      classId: "4",
+      name: "worksheet.pdf",
+      mimeType: "application/pdf",
+      sizeBytes: 1024,
+    },
+  )
+
+  assert.throws(
+    () =>
+      validateClassroomAttachmentUpload({
+        classId: "4",
+        name: "large.pdf",
+        mimeType: "application/pdf",
+        sizeBytes: 5 * 1024 * 1024 + 1,
+      }),
+    /5 MB/,
+  )
+
+  assert.throws(
+    () =>
+      validateClassroomPost({
+        classId: "4",
+        type: "notice",
+        title: "Class update",
+        contentBody: "Bring your books.",
+        attachment: {
+          path: "42/4/17/../other.pdf",
+          name: "worksheet.pdf",
+          mimeType: "application/pdf",
+          sizeBytes: 1024,
+        },
+      }),
+    /invalid or larger/,
   )
 })
 

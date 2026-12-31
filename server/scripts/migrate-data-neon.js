@@ -87,8 +87,7 @@ async function tableDependencies(client, tables) {
   for (const row of result.rows) {
     if (
       tableSet.has(row.table_name) &&
-      tableSet.has(row.referenced_table_name) &&
-      row.table_name !== row.referenced_table_name
+      tableSet.has(row.referenced_table_name)
     ) {
       dependencies.get(row.table_name).add(row.referenced_table_name)
     }
@@ -146,7 +145,7 @@ async function copyTable(sourceClient, targetClient, table) {
   const targetCountResult = await targetClient.query(
     `select count(*)::bigint as count from public.${identifier(table)}`,
   )
-  if (Number(targetCountResult.rows[0].count) !== 0) {
+  if (BigInt(targetCountResult.rows[0].count) !== 0n) {
     throw new Error(
       `Target table "${table}" is not empty. Refuse to overwrite or mix source data.`,
     )
@@ -156,10 +155,11 @@ async function copyTable(sourceClient, targetClient, table) {
     columnsForTable(sourceClient, table),
     primaryKeyColumns(sourceClient, table),
   ])
-  if (!columns.length) return { table, sourceCount: 0, copied: 0 }
+  if (!columns.length) return { table, sourceCount: "0", copied: "0" }
 
   const pageSize = 500
-  let copied = 0
+  let copied = 0n
+  let offset = 0n
   let lastKey = null
 
   for (;;) {
@@ -184,7 +184,7 @@ async function copyTable(sourceClient, targetClient, table) {
         `select ${columns.map(identifier).join(", ")}
          from public.${identifier(table)}
          offset $1 limit $2`,
-        [copied, pageSize],
+        [offset.toString(), pageSize],
       )
     }
 
@@ -200,8 +200,9 @@ async function copyTable(sourceClient, targetClient, table) {
          on conflict do nothing`,
         values,
       )
-      copied += 1
+      copied += 1n
     }
+    offset += BigInt(result.rows.length)
 
     if (keyColumns.length) {
       const finalRow = result.rows[result.rows.length - 1]
@@ -217,15 +218,19 @@ async function copyTable(sourceClient, targetClient, table) {
       `select count(*)::bigint as count from public.${identifier(table)}`,
     ),
   ])
-  const sourceRows = Number(sourceCount.rows[0].count)
-  const targetRows = Number(targetCount.rows[0].count)
+  const sourceRows = BigInt(sourceCount.rows[0].count)
+  const targetRows = BigInt(targetCount.rows[0].count)
   if (sourceRows !== targetRows) {
     throw new Error(
       `Record count mismatch for "${table}": source ${sourceRows}, target ${targetRows}`,
     )
   }
 
-  return { table, sourceCount: sourceRows, copied }
+  return {
+    table,
+    sourceCount: sourceRows.toString(),
+    copied: copied.toString(),
+  }
 }
 
 async function resetIdentitySequence(targetClient, table) {
@@ -234,7 +239,10 @@ async function resetIdentitySequence(targetClient, table) {
      from information_schema.columns
      where table_schema = 'public'
        and table_name = $1
-       and is_identity = 'YES'
+       and (
+         is_identity = 'YES'
+         or column_default like 'nextval(%'
+       )
      order by ordinal_position
      limit 1`,
     [table],

@@ -46,14 +46,13 @@ export function createApp() {
   const jsonParser = express.json({ limit: "2mb", strict: true })
   app.use((req, res, next) => {
     if (
-      req.method === "POST" &&
+      ["POST", "PUT"].includes(req.method) &&
       req.path.startsWith("/api/files/")
     ) {
-      return express.raw({ limit: "15mb", type: "*/*" })(req, res, next)
+      return express.raw({ limit: "16mb", type: "*/*" })(req, res, next)
     }
     return next()
   })
-  app.use(handleObjectStorageRequest)
   app.use((req, res, next) => {
     if (
       req.method === "POST" &&
@@ -91,6 +90,8 @@ export function createApp() {
     }),
   )
 
+
+
   app.use("/api", (_req, res, next) => {
     res.set("Cache-Control", "no-store")
 
@@ -98,6 +99,8 @@ export function createApp() {
   })
 
   app.use("/api", requireAllowedOrigin)
+
+  app.use(handleObjectStorageRequest)
 
   const registrationLimiter = rateLimit({
     windowMs: 60 * 60 * 1000,

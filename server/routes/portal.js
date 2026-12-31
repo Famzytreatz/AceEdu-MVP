@@ -19,6 +19,7 @@ import { getPortalAnnouncements } from "../models/Communications.js"
 import { getParentPortalDashboard } from "../models/Parents.js"
 
 import {
+  createClassroomAttachmentUpload,
   createClassroomPost,
   createSchoolPortalExam,
   deleteClassroomPost,
@@ -46,6 +47,7 @@ import {
 } from "../academic-operations-validation.js"
 
 import {
+  validateClassroomAttachmentUpload,
   validateClassroomPost,
   validateExamAnswers,
   validatePortalExam,
@@ -206,6 +208,11 @@ studentRouter.get(
         : await getClassroomPosts(
             req.portalMember.schoolId,
             classroom.schoolClass.id,
+            {
+              schoolId: req.portalMember.schoolId,
+              memberId: req.portalMember.id,
+              role: "student",
+            },
           ),
     })
   }),
@@ -375,14 +382,42 @@ teacherRouter.get(
         : await getClassroomPosts(
             req.portalMember.schoolId,
             classroom.schoolClass.id,
+            {
+              schoolId: req.portalMember.schoolId,
+              memberId: req.portalMember.id,
+              role: "teacher",
+            },
           ),
     })
   }),
 )
 
 teacherRouter.post(
+  "/classroom/attachments/upload-url",
+  asyncRoute(async (req, res) => {
+    let values
+    try {
+      values = validateClassroomAttachmentUpload(req.body)
+    } catch (error) {
+      return res.status(400).json({ error: error.message })
+    }
+    const upload = await createClassroomAttachmentUpload(
+      req.portalMember.schoolId,
+      req.portalMember.id,
+      values,
+    )
+    if (!upload) {
+      return res
+        .status(403)
+        .json({ error: "You are not assigned to this class." })
+    }
+    return res.status(201).json(upload)
+  }),
+)
+
+teacherRouter.post(
   "/classroom/posts",
-  express.json({ limit: "8mb", strict: true }),
+  express.json({ limit: "2mb", strict: true }),
   asyncRoute(async (req, res) => {
     let values
     try {

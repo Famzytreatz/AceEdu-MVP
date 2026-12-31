@@ -152,7 +152,12 @@ export async function createRegistrationDocumentUpload({
 
   const { data: signed, error: signedError } = await supabase.storage
     .from(BUCKET)
-    .createSignedUploadUrl(storagePath, { upsert: false })
+    .createSignedUploadUrl(storagePath, {
+      upsert: false,
+      actor: { schoolId: String(schoolId), role: "school-admin" },
+      contentLength: sizeBytes,
+      contentType: mimeType,
+    })
 
   if (signedError || !signed?.signedUrl) {
     await supabase
@@ -185,7 +190,10 @@ export async function completeRegistrationDocumentUpload(schoolId, formId, docum
 
   const { data: file, error: downloadError } = await supabase.storage
     .from(BUCKET)
-    .download(row.storage_path)
+    .download(row.storage_path, {
+      action: "verify-upload",
+      actor: { schoolId: String(schoolId), role: "school-admin" },
+    })
   if (downloadError || !file) {
     const error = new Error("The uploaded file could not be found. Please try uploading it again.")
     error.code = "P0002"
@@ -194,7 +202,9 @@ export async function completeRegistrationDocumentUpload(schoolId, formId, docum
 
   const bytes = Buffer.from(await file.arrayBuffer())
   if (bytes.length !== Number(row.file_size_bytes) || bytes.length > MAX_FILE_BYTES) {
-    await supabase.storage.from(BUCKET).remove([row.storage_path])
+    await supabase.storage.from(BUCKET).remove([row.storage_path], {
+      actor: { schoolId: String(schoolId), role: "school-admin" },
+    })
     await supabase
       .from("school_registration_documents")
       .update({ upload_status: "failed", updated_at: new Date().toISOString() })
@@ -206,7 +216,9 @@ export async function completeRegistrationDocumentUpload(schoolId, formId, docum
   }
 
   if (!matchesFileSignature(row.mime_type, bytes)) {
-    await supabase.storage.from(BUCKET).remove([row.storage_path])
+    await supabase.storage.from(BUCKET).remove([row.storage_path], {
+      actor: { schoolId: String(schoolId), role: "school-admin" },
+    })
     await supabase
       .from("school_registration_documents")
       .update({ upload_status: "failed", updated_at: new Date().toISOString() })
@@ -241,7 +253,10 @@ export async function createRegistrationDocumentDownload(schoolId, formId, docum
 
   const { data, error } = await supabase.storage
     .from(BUCKET)
-    .createSignedUrl(row.storage_path, 60, { download: row.original_filename })
+    .createSignedUrl(row.storage_path, 60, {
+      download: row.original_filename,
+      actor: { schoolId: String(schoolId), role: "school-admin" },
+    })
   throwIfError(error)
   return { url: data.signedUrl, fileName: row.original_filename }
 }
@@ -252,7 +267,9 @@ export async function deleteRegistrationDocument(schoolId, formId, documentId) {
 
   const { error: storageError } = await supabase.storage
     .from(BUCKET)
-    .remove([row.storage_path])
+    .remove([row.storage_path], {
+      actor: { schoolId: String(schoolId), role: "school-admin" },
+    })
   if (storageError && !/not found|does not exist/i.test(storageError.message || "")) {
     throw storageError
   }
