@@ -17,7 +17,7 @@ Implemented:
   `school-classroom-files` and `aceedu-registration-documents` buckets.
 - Presigned PUT upload URLs and presigned GET/download URLs.
 - Registration and classroom upload URLs point directly to the private object
-  store rather than proxying file bytes through a Vercel function.
+  store rather than proxying file bytes through an application server.
 - Signed PUT requests bind content length, content type, and
   `If-None-Match: *` to enforce size/type limits and prevent overwrites.
 - Server-side 5 MB classroom limit and 15 MB registration limit.
@@ -220,7 +220,8 @@ Still required:
 
 - Confirm Neon `DATABASE_URL` uses the pooler endpoint.
 - Confirm `MIGRATION_DATABASE_URL` uses the direct endpoint.
-- Confirm Vercel production environment variables.
+- Confirm production environment variables on the chosen host (Render is
+  documented in `README.md`).
 - Confirm SSL/TLS configuration.
 - Add external Neon health monitoring.
 
@@ -250,7 +251,8 @@ Low:
 
 ## 9. Tests passed
 
-- Server suite: 118 passed, 0 failed, 3 opt-in integration tests skipped.
+- Server suite: 118 tests, 115 passed, 0 failed, 3 opt-in integration tests
+  skipped.
 - Skips: 2 Neon integration tests (no `DATABASE_URL`/opt-in) and 1 S3
   integration test (no non-production storage credentials/opt-in).
 - Vite production build passed.

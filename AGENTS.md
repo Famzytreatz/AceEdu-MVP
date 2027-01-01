@@ -1,39 +1,54 @@
+# AceEdu
 
-# figma-make-app
-
-React + Vite + Tailwind CSS project running inside Figma Make.
+AceEdu is a school-management SaaS app: a React + Vite client, an Express API, and PostgreSQL (Neon) storage.
 
 ## Development Server
 
-A Vite development server is **already running** on `$PORT` (default 8443). You don't need to start it manually.
-
-- Preview URL: The user can access the running app through the preview panel
-- Hot reload: Changes to source files are reflected immediately
+- `npm run dev` starts the Express API on port `3001` and the Vite client on port `8443` (Vite proxies `/api` to the API).
+- In some environments a Vite dev server may already be running on `$PORT`; the preview URL is served from there and hot reload applies to source edits.
+- Copy `.env.example` to `.env` before running anything that imports `server/config.js`. `SESSION_SECRET` must be at least 32 bytes.
 
 ## Project Structure
 
-This is the canonical project structure. Start with task-relevant files below. Only follow imports or inspect other files when required, when a documented path is missing, or when the repository contradicts this guide.
+Start with the task-relevant files below. Only follow imports or inspect other files when required.
 
-- `src/main.tsx` - React entrypoint; imports `src/index.css` and mounts `src/App.tsx` into the `#root` element
-- `src/App.tsx` - Primary application component and the usual starting point for UI work
-- `src/index.css` - Global CSS entrypoint and Tailwind CSS v4 import
-- `index.html` - Vite HTML shell containing the `#root` element and loading `src/main.tsx`
-- `package.json` - Project dependencies and the Vite build, development, preview, and formatting scripts
-- `vite.config.ts` - Vite configuration with React, Tailwind CSS v4, and Figma Make plugins plus the `@` alias for `src`
-- `.mise.toml` - Toolchain versions for Node.js and pnpm
+- `src/main.jsx` - React entrypoint; imports `src/styles/variables.css`, `global.css`, and `responsive.css`, then mounts `src/App.jsx` into `#root`.
+- `src/App.jsx` - Top-level page selection, school session lifecycle, and route handling (`/`, `/s/:slug`, `/platform`, admin/portal views).
+- `src/pages/HomePage.jsx` - Landing page sections and the `useScrollReveal` hook usage.
+- `src/pages/AdminDashboard.jsx` - Main admin workspace; lazily loaded with the other large workspaces.
+- `src/hooks/useScrollReveal.js` - IntersectionObserver-based section/card reveals.
+- `src/data/` - Client API helpers and data tests.
+- `src/components/` - Shared layout (`Header`, `Footer`), UI (`Button`, `Modal`, loaders), and `DashboardPreview`.
+- `src/styles/` - Global CSS design tokens (`variables.css`), base/global rules (`global.css`), and breakpoints (`responsive.css`).
+- `server/` - Express app, routes, models, database adapter, validation, storage, and tests.
+- `neon/` - Canonical PostgreSQL migrations for the current Neon database (`neon/README.md` explains migration commands).
+- `supabase/migrations/` - Audited source SQL migrations from the previous Supabase setup; keep for reference.
+- `public/` - Static assets, including legacy EIS portals under `public/eis-portals/`.
+- `index.html`, `vite.config.js`, `package.json` - Vite HTML shell, config (with `@` alias to `src`), and scripts/dependencies.
 
 ## Dependencies
 
-- Runtime: React 19 and React DOM 19
-- Styling: Tailwind CSS v4 with the `@tailwindcss/vite` plugin
-- Build tooling: Vite 8, TypeScript 5.7, and `@vitejs/plugin-react`
-- Formatting: oxfmt
+- Runtime: React 19, React DOM 19, Express 5, `pg` (Neon PostgreSQL), `express-session`, `helmet`, `express-rate-limit`, `bcryptjs`, `qrcode`, `lucide-react`, `@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`.
+- Build tooling: Vite 8, `@vitejs/plugin-react`, `concurrently`.
+- Formatting: `oxfmt`.
+- There is **no Tailwind CSS and no TypeScript** in this project. Do not add Tailwind utility classes or `.ts`/`.tsx` files.
 
 ## Styling
 
-This project uses **Tailwind CSS v4** through the `@tailwindcss/vite` plugin configured in `vite.config.ts`. `src/index.css` imports Tailwind with `@import 'tailwindcss';`. Use Tailwind utility classes directly in JSX and put global CSS or Tailwind v4 theme customization in `src/index.css`. This scaffold does not need a Tailwind config file or PostCSS config.
+This project uses **traditional CSS** (plain `.css` files with class-name selectors and CSS variables), not Tailwind.
 
-`src/main.tsx` imports `src/index.css`, so global font wiring belongs in `src/index.css`. Keep CSS `@import` statements first, then add any `@font-face` rules and font-family defaults there.
+- Design tokens live in `src/styles/variables.css`; base/global rules and keyframes live in `src/styles/global.css`; responsive breakpoints live in `src/styles/responsive.css`.
+- Component and page styles live next to their JSX files (for example `src/pages/HomePage.css`, `src/components/layout/Header.css`).
+- Reuse existing CSS variables (`--color-navy`, `--color-cyan`, spacing/radius tokens) and existing breakpoints (`768px`, `1024px`, `1100px`) instead of adding new systems.
+- Scroll animations use the `.reveal` / `.reveal-stagger` classes and the `useScrollReveal` hook, and respect `prefers-reduced-motion`.
+
+## Commands
+
+- `npm run dev` - API + client development servers.
+- `npm run build` - Production Vite build.
+- `npm run test:server` - Node test runner for `server/**/*.test.js` and `src/**/*.test.js`.
+- `npm start` - Start the Express server (serves the built client in production).
+- `npm run neon:migrate` / `npm run neon:migrate-data` - Apply Neon migrations / copy data (requires `.env` database URLs).
 
 ## Code quality
 
