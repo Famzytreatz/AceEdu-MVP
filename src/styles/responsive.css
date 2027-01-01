@@ -102,16 +102,9 @@
     padding: var(--space-6);
   }
 
-  .feature-card__asset {
-    width: 2.75rem;
-    height: 2.75rem;
-    border-radius: 0;
-    background: transparent;
-  }
-
   .feature-card__asset img {
-    width: 2.75rem;
-    height: 2.75rem;
+    width: 1.5rem;
+    height: 1.5rem;
   }
 
   .feature-card h3 {

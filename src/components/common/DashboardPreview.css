@@ -261,6 +261,25 @@
   outline-offset: 2px;
 }
 
+.dashboard__metric-heading {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3rem;
+}
+
+.dashboard__metric-icon {
+  display: grid;
+  width: 1.65rem;
+  height: 1.65rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 0.5rem;
+  background: #eaf4ff;
+  color: #1676a2;
+}
+
 .dashboard__metric:nth-child(2) .dashboard__metric-icon {
   background: #eef0ff;
   color: #7773c9;
@@ -273,11 +292,13 @@
 
 .dashboard__metric-trend {
   display: inline-flex;
+  min-width: 0;
   align-items: center;
   gap: 0.1rem;
   color: #32967d;
   font-family: "Poppins:SemiBold", sans-serif;
   font-size: 0.55rem;
+  white-space: nowrap;
 }
 
 .dashboard__metric strong {
@@ -717,7 +738,12 @@
 
   .dashboard__header {
     min-height: 4rem;
+    gap: 0.5rem;
     padding: 0.7rem 0.8rem;
+  }
+
+  .dashboard__brand {
+    gap: 0.55rem;
   }
 
   .dashboard__brand-mark {
@@ -726,166 +752,206 @@
   }
 
   .dashboard__brand h3 {
-    font-size: 0.8rem;
+    font-size: 0.875rem;
   }
 
   .dashboard__brand p {
-    font-size: 0.6rem;
+    margin-top: 0.12rem;
+    font-size: 0.6875rem;
+    white-space: nowrap;
   }
 
   .dashboard__sample-badge,
   .dashboard__date {
-    min-height: 1.6rem;
-    padding: 0.25rem 0.45rem;
-    font-size: 0.53rem;
+    min-height: 1.65rem;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.625rem;
   }
 
   .dashboard__sample-badge {
-    font-size: 0.48rem;
+    font-size: 0.625rem;
+    letter-spacing: 0.04em;
+  }
+
+  /* The date chip is decorative and forces the header badges to wrap on phones. */
+  .dashboard__date {
+    display: none;
   }
 
   .dashboard__workspace {
-    grid-template-columns: 2.65rem minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     min-height: 0;
   }
 
+  /* The preview rail steals width from the actual content on small screens. */
   .dashboard__rail {
-    gap: 0.55rem;
-    padding: 0.9rem 0.32rem;
-  }
-
-  .dashboard__rail-item {
-    width: 1.9rem;
-    height: 1.9rem;
-  }
-
-  .dashboard__rail-item.is-active::before {
-    left: -0.33rem;
+    display: none;
   }
 
   .dashboard__main {
-    gap: 0.72rem;
-    padding: 0.85rem 0.7rem 0.9rem;
+    gap: 0.85rem;
+    padding: 0.95rem 0.8rem 1rem;
+  }
+
+  .dashboard__eyebrow {
+    font-size: 0.625rem;
+  }
+
+  .dashboard__intro {
+    align-items: center;
   }
 
   .dashboard__intro h4 {
-    font-size: 0.83rem;
+    font-size: 0.9375rem;
   }
 
   .dashboard__period {
-    gap: 0.35rem;
-    padding: 0.32rem 0.42rem;
-    font-size: 0.54rem;
+    gap: 0.4rem;
+    padding: 0.35rem 0.55rem;
+    font-size: 0.6875rem;
+  }
+
+  .dashboard__period span {
+    font-size: 0.8rem;
   }
 
   .dashboard__metrics {
-    gap: 0.35rem;
+    gap: 0.4rem;
   }
 
   .dashboard__metric {
-    gap: 0.3rem;
-    padding: 0.48rem;
+    gap: 0.35rem;
+    padding: 0.55rem 0.5rem;
     border-radius: 0.65rem;
   }
 
   .dashboard__metric-icon {
-    width: 1.45rem;
-    height: 1.45rem;
+    width: 1.5rem;
+    height: 1.5rem;
   }
 
   .dashboard__metric-trend {
-    font-size: 0.48rem;
+    font-size: 0.625rem;
   }
 
   .dashboard__metric strong {
-    font-size: clamp(1rem, 5vw, 1.3rem);
+    font-size: clamp(1.15rem, 5.4vw, 1.45rem);
   }
 
   .dashboard__metric > p {
-    font-size: 0.51rem;
+    overflow: visible;
+    font-size: 0.6875rem;
+    line-height: 1.3;
+    text-overflow: clip;
+    white-space: normal;
   }
 
   .dashboard__insights {
-    grid-template-columns: minmax(0, 1.5fr) minmax(6.6rem, 0.8fr);
-    gap: 0.38rem;
+    grid-template-columns: minmax(0, 1.45fr) minmax(6.4rem, 0.9fr);
+    gap: 0.5rem;
   }
 
   .dashboard__chart-card,
   .dashboard__attendance {
-    padding: 0.55rem 0.48rem;
+    padding: 0.65rem 0.58rem;
     border-radius: 0.65rem;
   }
 
+  .dashboard__section-heading {
+    align-items: flex-start;
+    gap: 0.4rem;
+  }
+
+  .dashboard__section-heading > svg {
+    flex: 0 0 auto;
+  }
+
+  /* The decorative pulse icon squeezes the narrow attendance heading on phones. */
+  .dashboard__attendance .dashboard__section-heading > svg {
+    display: none;
+  }
+
   .dashboard__section-heading h4 {
-    font-size: 0.61rem;
+    font-size: 0.75rem;
+    line-height: 1.25;
   }
 
   .dashboard__section-heading p {
-    font-size: 0.48rem;
+    margin-top: 0.16rem;
+    font-size: 0.625rem;
+    line-height: 1.3;
   }
 
   .dashboard__chart-key {
-    font-size: 0.48rem;
+    display: none;
   }
 
   .dashboard__chart {
-    margin-top: 0.48rem;
+    margin: 0.5rem 0 0;
+    padding-bottom: 0;
   }
 
   .dashboard__chart svg {
-    height: 3.5rem;
+    height: 3.8rem;
   }
 
   .dashboard__chart-y-labels,
   .dashboard__chart-x-labels {
-    font-size: 0.4rem;
+    display: none;
   }
 
   .dashboard__attendance-ring {
-    width: 4.45rem;
-    height: 4.45rem;
-    margin: 0.55rem auto 0.4rem;
+    width: 4.25rem;
+    height: 4.25rem;
+    margin: 0.65rem auto 0.4rem;
   }
 
   .dashboard__attendance-ring > div {
-    width: 3.6rem;
-    height: 3.6rem;
+    width: 3.45rem;
+    height: 3.45rem;
   }
 
   .dashboard__attendance-ring strong {
-    font-size: 0.95rem;
+    font-size: 1.0625rem;
   }
 
-  .dashboard__attendance-ring span,
-  .dashboard__attendance-note {
-    font-size: 0.45rem;
+  .dashboard__attendance-ring span {
+    font-size: 0.625rem;
   }
 
   .dashboard__attendance-note {
-    gap: 0.15rem;
+    display: none;
   }
 
   .dashboard__activity {
-    gap: 0.3rem;
-    padding: 0.62rem 0.55rem 0.25rem;
+    gap: 0.35rem;
+    padding: 0.7rem 0.65rem 0.35rem;
+  }
+
+  .dashboard__activity-link {
+    font-size: 0.6875rem;
   }
 
   .dashboard__activity-item {
-    gap: 0.38rem;
-    padding: 0.34rem 0;
+    gap: 0.5rem;
+    padding: 0.45rem 0;
   }
 
   .dashboard__activity-icon {
-    width: 1.4rem;
-    height: 1.4rem;
+    width: 1.5rem;
+    height: 1.5rem;
   }
 
   .dashboard__activity-item p {
-    font-size: 0.52rem;
+    overflow: visible;
+    font-size: 0.6875rem;
+    line-height: 1.35;
+    text-overflow: clip;
+    white-space: normal;
   }
 
   .dashboard__activity-time {
-    font-size: 0.44rem;
+    font-size: 0.625rem;
   }
 
   .dashboard--detailed .dashboard__header {
@@ -894,43 +960,43 @@
 
   .dashboard--detailed .dashboard__workspace {
     min-height: 0;
-    grid-template-columns: 2.65rem minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .dashboard--detailed .dashboard__main {
-    gap: 0.72rem;
-    padding: 0.85rem 0.7rem 0.9rem;
+    gap: 0.85rem;
+    padding: 0.95rem 0.8rem 1rem;
   }
 
   .dashboard--detailed .dashboard__metric {
-    padding: 0.48rem;
+    padding: 0.55rem 0.5rem;
   }
 
   .dashboard--detailed .dashboard__metric strong {
-    font-size: clamp(1rem, 5vw, 1.3rem);
+    font-size: clamp(1.15rem, 5.4vw, 1.45rem);
   }
 
   .dashboard--detailed .dashboard__chart-card,
   .dashboard--detailed .dashboard__attendance {
-    padding: 0.55rem 0.48rem;
+    padding: 0.65rem 0.58rem;
   }
 
   .dashboard--detailed .dashboard__chart svg {
-    height: 3.5rem;
+    height: 3.8rem;
   }
 
   .dashboard--detailed .dashboard__attendance-ring {
-    width: 4.45rem;
-    height: 4.45rem;
+    width: 4.25rem;
+    height: 4.25rem;
   }
 
   .dashboard--detailed .dashboard__attendance-ring > div {
-    width: 3.6rem;
-    height: 3.6rem;
+    width: 3.45rem;
+    height: 3.45rem;
   }
 
   .dashboard--detailed .dashboard__activity {
-    padding: 0.62rem 0.55rem 0.25rem;
+    padding: 0.7rem 0.65rem 0.35rem;
   }
 }
 
@@ -943,26 +1009,22 @@
     letter-spacing: 0;
   }
 
-  .dashboard__workspace {
-    grid-template-columns: 2.25rem minmax(0, 1fr);
-  }
-
-  .dashboard__rail {
-    padding-right: 0.18rem;
-    padding-left: 0.18rem;
-  }
-
-  .dashboard__rail-item.is-active::before {
-    left: -0.19rem;
-  }
-
   .dashboard__main {
-    padding-right: 0.48rem;
-    padding-left: 0.48rem;
+    padding-right: 0.65rem;
+    padding-left: 0.65rem;
   }
 
   .dashboard__insights {
-    grid-template-columns: minmax(0, 1fr) 6.1rem;
+    grid-template-columns: minmax(0, 1fr) 6.4rem;
+  }
+
+  .dashboard__metric {
+    padding-right: 0.4rem;
+    padding-left: 0.4rem;
+  }
+
+  .dashboard__metric > p {
+    font-size: 0.6875rem;
   }
 }
 

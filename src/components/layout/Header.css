@@ -26,8 +26,10 @@
   text-decoration: none;
 }
 
-.site-nav > a:hover {
-  color: var(--color-navy);
+@media (hover: hover) and (pointer: fine) {
+  .site-nav > a:hover {
+    color: var(--color-navy);
+  }
 }
 
 .site-nav__mobile-head,
@@ -39,23 +41,33 @@
 /* Mobile navigation rules switch the links into a drawer layout. */
 @media (max-width: 768px) {
   .site-header {
-    min-height: 5.5rem;
-    padding: 0 var(--space-6);
+    min-height: calc(4.75rem + env(safe-area-inset-top, 0px));
+    padding: env(safe-area-inset-top, 0px) var(--space-6) 0;
   }
 
   .mobile-access {
     display: flex;
     align-items: center;
-    gap: var(--space-3);
+    gap: var(--space-2);
   }
 
   .mobile-access > button:first-child {
+    display: inline-flex;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
     border: 0;
+    padding: 0 var(--space-2);
     background: transparent;
     color: var(--color-navy);
     font-family: "Poppins:SemiBold", sans-serif;
     font-size: 0.8125rem;
     cursor: pointer;
+  }
+
+  .mobile-access > button:first-child:active {
+    color: #1785a2;
   }
 
   .mobile-menu-button,
@@ -83,18 +95,28 @@
     right: 0;
     bottom: 0;
     width: min(20rem, 88vw);
+    height: 100dvh;
+    max-height: 100dvh;
     align-items: stretch;
     flex-direction: column;
     gap: var(--space-2);
-    padding: var(--space-6);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: calc(var(--space-6) + env(safe-area-inset-top, 0px))
+      var(--space-6) calc(var(--space-6) + env(safe-area-inset-bottom, 0px));
     background: var(--color-white);
     box-shadow: var(--shadow-modal);
+    visibility: hidden;
     transform: translateX(105%);
-    transition: transform 200ms ease;
+    transition:
+      transform 200ms ease,
+      visibility 0s linear 200ms;
   }
 
   .site-nav--open {
+    visibility: visible;
     transform: translateX(0);
+    transition: transform 200ms ease;
   }
 
   .site-nav__mobile-head {
@@ -117,6 +139,8 @@
     position: fixed;
     z-index: 25;
     inset: 0;
+    width: 100vw;
+    height: 100dvh;
     display: block;
     border: 0;
     background: rgba(3, 18, 46, 0.5);
@@ -126,11 +150,23 @@
 .site-header {
   position: sticky;
   top: 0;
+  isolation: isolate;
   border-bottom-color: rgb(178 197 221 / 38%);
-  background: rgb(255 255 255 / 84%);
+  background: transparent;
   box-shadow: 0 0.3rem 1.5rem rgb(18 56 96 / 3%);
+  animation: landing-header-in 650ms cubic-bezier(0.2, 0.75, 0.25, 1) backwards;
+}
+
+/* Keep the translucent blur on a pseudo-element so the header does not become
+   the containing block for its fixed-position mobile drawer and scrim. */
+.site-header::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgb(255 255 255 / 84%);
   backdrop-filter: blur(18px) saturate(145%);
-  animation: landing-header-in 650ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+  content: "";
+  pointer-events: none;
 }
 
 .site-nav > a {
@@ -153,8 +189,10 @@
   transition: transform 240ms ease;
 }
 
-.site-nav > a:hover {
-  color: #167da0;
+@media (hover: hover) and (pointer: fine) {
+  .site-nav > a:hover {
+    color: #167da0;
+  }
 }
 
 .site-nav > a:hover::after,
@@ -175,20 +213,24 @@
     box-shadow 220ms ease;
 }
 
-.site-nav__mobile-head button:hover,
-.mobile-menu-button:hover {
-  transform: translateY(-2px);
-  border-color: rgb(54 170 196 / 45%);
-  background: #f0fbff;
-  box-shadow: 0 0.4rem 1rem rgb(32 123 161 / 12%);
+@media (hover: hover) and (pointer: fine) {
+  .site-nav__mobile-head button:hover,
+  .mobile-menu-button:hover {
+    transform: translateY(-2px);
+    border-color: rgb(54 170 196 / 45%);
+    background: #f0fbff;
+    box-shadow: 0 0.4rem 1rem rgb(32 123 161 / 12%);
+  }
 }
 
 .mobile-access > button:first-child {
   transition: color 200ms ease;
 }
 
-.mobile-access > button:first-child:hover {
-  color: #1785a2;
+@media (hover: hover) and (pointer: fine) {
+  .mobile-access > button:first-child:hover {
+    color: #1785a2;
+  }
 }
 
 .nav-scrim {
@@ -198,11 +240,9 @@
 @keyframes landing-header-in {
   from {
     opacity: 0;
-    transform: translateY(-10px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
@@ -214,7 +254,15 @@
   }
 
   .site-nav > a {
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    padding-block: 0.75rem;
     border-bottom: 1px solid rgb(196 210 228 / 38%);
+  }
+
+  .site-nav > a:active {
+    color: #167da0;
   }
 
   .site-nav > a::after {

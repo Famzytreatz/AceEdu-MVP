@@ -92,6 +92,13 @@
 
   .site-footer__links > div {
     flex: 1;
+    gap: 0;
+  }
+
+  .site-footer__links a {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
   }
 
   .site-footer__legal {
@@ -142,18 +149,22 @@
     transform 200ms ease;
 }
 
-.site-footer__links a:hover,
-.site-footer__legal a:hover {
-  color: #6de0e5;
-  transform: translateX(3px);
+@media (hover: hover) and (pointer: fine) {
+  .site-footer__links a:hover,
+  .site-footer__legal a:hover {
+    color: #6de0e5;
+    transform: translateX(3px);
+  }
 }
 
 .site-footer__legal {
   border-top-color: rgb(194 218 237 / 16%);
 }
 
-.site-footer__legal div a:hover {
-  transform: translateY(-2px);
+@media (hover: hover) and (pointer: fine) {
+  .site-footer__legal div a:hover {
+    transform: translateY(-2px);
+  }
 }
 
 .site-footer .brand {
