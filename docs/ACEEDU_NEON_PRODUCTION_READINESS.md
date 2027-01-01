@@ -10,8 +10,10 @@ database tests and Vite build pass, and a local Express health check returned
 `status=ok`. The user chose a fresh Neon account instead of copying the single
 old Supabase account; no source export or data transfer is planned. A
 Cloudflare Worker proxy and deployment config have been added and unit-tested,
-but the Render API, R2 bucket, and Worker deployment are not configured yet.
-The current public `/api/health` still returns SPA HTML until that deployment.
+and a private Neon Object Storage bucket is provisioned on the existing branch.
+Its scoped credential and CORS are configured locally and live-tested. The
+Render API and Worker deployment are not configured yet. The current public
+`/api/health` still returns SPA HTML until that deployment.
 
 ## 1. Durable object storage
 
@@ -39,20 +41,25 @@ Implemented:
 - Production startup rejects missing object-storage endpoint, credentials,
   and bucket configuration.
 
-Required before production:
+Verified on the existing Neon Free project:
 
-- Choose Cloudflare R2, AWS S3, or another S3-compatible private provider.
-- Confirm that the provider supports conditional `If-None-Match` PUTs and
-  signed `Content-Length` headers; the opt-in live test exercises these.
-- Configure CORS for the AceEdu application origin, `GET`/`PUT`, and the
-  `Content-Type` and `If-None-Match` headers.
-- Configure lifecycle and backup policies.
-- Provision separate lifecycle rules for classroom and registration content.
+- Private `aceedu-files` bucket on `schema-migration`, with a branch-scoped
+  storage read/write credential and path-style S3 endpoint.
+- Signed upload/download, content length, `If-None-Match`, expiration,
+  unauthorized access, and deletion passed against the live endpoint.
+- CORS preflight allowed the AceEdu Cloudflare origin and rejected an
+  unrelated origin.
+- Neon Free includes up to 5 GB object storage per project. Monitor storage
+  and egress to stay within included limits.
+- Neon stores lifecycle configuration but does not enforce lifecycle rules;
+  clean up objects explicitly if retention limits are required.
+
+Still required before production use:
+
+- Exercise uploads/downloads through the deployed app in a real browser.
 - Presigned URLs are bearer credentials until expiry; downloads are
   authorization-checked before signing, but a link cannot be revoked when
   access changes. Keep their expiry short and account for this residual risk.
-- Confirm provider limits and browser CORS behavior in a non-production
-  storage account.
 
 ## 2. Compatibility adapter audit
 
@@ -116,8 +123,9 @@ Live validation on 2027-01-01:
   `DATABASE_URL`, including query/RPC types, session persistence, and
   concurrent pooled queries. The tests use transactions and leave no fixture
   data behind.
-- The full server/client test command passed 117 tests with 0 failures and 1
-  skipped optional test. The Vite production build passed.
+- The full server/client test command now passes 121 tests with 0 failures and
+  0 skipped tests, including the live object-storage integration test. The
+  Vite production build passed.
 - The live tests used `aceedu_owner`; they do not validate least-privilege
   runtime grants or complete application workflows.
 - The live adapter test initially found a bulk-insert column-selection bug.
@@ -130,7 +138,7 @@ Still required:
 - Add/run real migrated-function tests for each production RPC signature; the
   fixture RPC validates transport and PostgreSQL types, not application
   function semantics.
-- Test object upload/download against a confirmed non-production provider.
+- Test object uploads/downloads through the deployed API and browser.
 
 ## 4. Tenant isolation audit
 
@@ -276,12 +284,11 @@ Live infrastructure evidence and remaining work:
 
 High:
 
-- No private object-storage endpoint, bucket, or credentials are configured.
-- The Express API has not been deployed to its Node host, and the Cloudflare
-  Worker proxy has not been deployed or given `API_ORIGIN`.
+- The Express API has not been deployed to Render, and the Cloudflare Worker
+  proxy has not been deployed or given `API_ORIGIN`.
 - Live tenant isolation has not been exercised.
-- Direct signed upload, provider conditional-write semantics, CORS, and object
-  authorization have not been exercised against a live S3-compatible account.
+- Full browser file workflows and app-level authorization have not yet been
+  exercised through the deployed API.
 - Neon owner credentials are accepted for initial hosting but remain an
   elevated-privilege risk.
 
@@ -301,8 +308,8 @@ Low:
 
 ## 9. Tests passed
 
-- Full server/client suite: 121 tests, 120 passed, 0 failed, 1 optional test
-  skipped, including Cloudflare proxy and live Neon tests.
+- Full server/client suite: 121 tests, 121 passed, 0 failed, 0 skipped,
+  including Cloudflare proxy, live Neon database, and live Neon storage tests.
 - Live Neon integration suite: 2 passed, 0 failed, covering adapter queries,
   RPC transport/types, sessions, and concurrent pooled connections.
 - Vite production build passed (with the existing large-chunk warning).
@@ -319,22 +326,23 @@ Low:
 - Live Neon schema migration and verification passed: 30/30 migrations,
   schema inventory and selected SQL smoke tests on PostgreSQL 17.12.
 - The live PostgreSQL tests used `aceedu_owner`; there is no live
-  object-storage test or full app workflow test yet.
+  full app workflow test yet.
+- Live Neon Object Storage lifecycle and CORS-preflight checks passed; no
+  browser app upload or download has been tested yet.
 
 ## 10. Hosting steps still required
 
-1. Create a private R2 bucket and scoped token; configure CORS for the
-   Cloudflare frontend and set all required `OBJECT_STORAGE_*` variables.
-2. Deploy the Express service to Render with `npm ci && npm run build` and
+1. Deploy the Express service to Render with `npm ci && npm run build` and
    `npm start`. Set `NODE_ENV=production`, pooled `DATABASE_URL`,
    `APP_ORIGIN=https://aceedu-mvp.theacesmadeit.workers.dev`,
-   `TRUST_PROXY=true`, `SESSION_SECRET`, and R2 settings. Do not set
-   `MIGRATION_DATABASE_URL` on the running service.
-3. Set Cloudflare Worker `API_ORIGIN` to the Render HTTPS origin and deploy
+   `TRUST_PROXY=true`, `SESSION_SECRET`, and `OBJECT_STORAGE_*` settings from
+   the ignored local `.env`. Do not set `MIGRATION_DATABASE_URL` on the
+   running service.
+2. Set Cloudflare Worker `API_ORIGIN` to the Render HTTPS origin and deploy
    `wrangler.json`. This updates the current Worker, so deploy only when ready.
-4. Verify `/api/health` returns PostgreSQL JSON through both origins, then
+3. Verify `/api/health` returns PostgreSQL JSON through both origins, then
    register a new school account in Neon and test login/session persistence.
-5. Complete tenant isolation, core workflow, file access, and concurrency
+4. Complete tenant isolation, core workflow, file access, and concurrency
    tests before accepting real school data.
 
 No Supabase source export or record-count validation is required for the

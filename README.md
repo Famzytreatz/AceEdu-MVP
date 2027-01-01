@@ -2,8 +2,8 @@
 
 ## Run the application
 
-AceEdu uses a Vite React client and an Express API backed by PostgreSQL (Neon),
-with S3-compatible object storage for uploaded files.
+AceEdu uses a Vite React client and an Express API backed by PostgreSQL and
+private S3-compatible object storage on Neon.
 
 1. Copy `.env.example` to `.env`.
 2. Set a unique `SESSION_SECRET` of at least 32 bytes. On PowerShell you can
@@ -11,8 +11,8 @@ with S3-compatible object storage for uploaded files.
    `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`.
 3. Set `DATABASE_URL` to your pooled Neon connection string and
    `MIGRATION_DATABASE_URL` to the direct (non-pooled) Neon connection string.
-4. Set the `OBJECT_STORAGE_*` variables to your S3-compatible bucket
-   (required when `NODE_ENV=production`).
+4. Set the `OBJECT_STORAGE_*` variables to the private Neon Object Storage
+   bucket (required when `NODE_ENV=production`).
 5. Run `npm install` (or `npm ci` from the lockfile) and `npm run dev`.
 
 Apply the PostgreSQL migrations to Neon from `neon/migrations/` with
@@ -89,13 +89,16 @@ Web Service:
    `https://aceedu-mvp.theacesmadeit.workers.dev/api/health`; it must return
    JSON with `status: "ok"` and `database: "postgresql"`.
 
-Create a private Cloudflare R2 bucket for new uploads before deploying the API.
-Create an R2 API token restricted to that bucket with object read/write access,
-and configure the bucket's CORS for the frontend origin, `GET` and `PUT`, and
-the `Content-Type` and `If-None-Match` request headers. Set the R2 endpoint to
-`https://<account-id>.r2.cloudflarestorage.com`, region to `auto`, and
-`OBJECT_STORAGE_FORCE_PATH_STYLE=true`. Save these values in Render's
-environment settings; never put the access key or secret in source control.
+The existing Neon Free project has Neon Object Storage enabled on its
+`schema-migration` branch. A private `aceedu-files` bucket and a branch-scoped
+read/write credential have been created. The connection settings are in the
+ignored local `.env`; copy the `OBJECT_STORAGE_*` values into Render's
+environment settings without adding `.env` to Git. The bucket CORS allows only
+the current Cloudflare frontend origin and the required file methods/headers.
+Neon Free includes up to 5 GB of object storage per project and requires no
+credit card; stay within the included quota. See
+[Neon Object Storage limits](https://neon.com/docs/storage/overview#limits)
+and [Neon pricing](https://neon.com/pricing).
 
 Generate `SESSION_SECRET` locally with
 `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`

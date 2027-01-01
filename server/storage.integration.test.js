@@ -32,7 +32,7 @@ test("S3-compatible private object lifecycle", {
   })
   const storage = new S3CompatibleObjectStorage({
     s3: client,
-    signer: getSignedUrl,
+    signer: (command, options) => getSignedUrl(client, command, options),
     endpoint,
     bucketName: bucket,
     authorize: async ({ actor, storagePath }) =>
@@ -78,10 +78,10 @@ test("S3-compatible private object lifecycle", {
         actor,
         contentLength: body.length,
         contentType: "text/plain",
-        expiresInSeconds: 1,
+        expiresInSeconds: 3,
       })
     assert.equal(expiredUpload.error, null)
-    await new Promise((resolve) => setTimeout(resolve, 1500))
+    await new Promise((resolve) => setTimeout(resolve, 5000))
     const expiredUploadResponse = await fetch(expiredUpload.data.signedUrl, {
       method: "PUT",
       headers: { "content-type": "text/plain", "if-none-match": "*" },
@@ -126,9 +126,9 @@ test("S3-compatible private object lifecycle", {
     const expiringUrl = await getSignedUrl(
       client,
       new GetObjectCommand({ Bucket: bucket, Key: key }),
-      { expiresIn: 1 },
+      { expiresIn: 3 },
     )
-    await new Promise((resolve) => setTimeout(resolve, 1500))
+    await new Promise((resolve) => setTimeout(resolve, 5000))
     const expired = await fetch(expiringUrl)
     assert.equal(expired.ok, false)
 

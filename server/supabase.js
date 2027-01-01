@@ -515,7 +515,7 @@ function createObjectStorage() {
     })
     return new S3CompatibleObjectStorage({
       s3,
-      signer: getSignedUrl,
+      signer: (command, options) => getSignedUrl(s3, command, options),
       endpoint: config.objectStorageEndpoint,
       bucketName: config.objectStorageBucket,
     })

@@ -2,7 +2,7 @@
 
 ## Status
 
-**NEON STAGING READY — FRESH-ACCOUNT HOSTING SETUP PENDING**
+**NEON DATABASE AND PRIVATE STORAGE READY — HOSTING DEPLOYMENT PENDING**
 
 Local checkout: branch `main`, commit
 `9ff41a46dcd4a099a570d225c690307c8fbd291e`. The migration changes listed
@@ -27,8 +27,10 @@ authenticate as `aceedu_owner`, which the user accepts for now. This is
 functional but grants the application more database privilege than necessary.
 The site is hosted on Cloudflare. A same-origin Worker proxy and deployment
 configuration are now in the repository, but neither the Render API nor a
-Worker deployment has been configured. Do not expose or send credentials
-through chat.
+Worker deployment has been configured. The existing Neon Free project also
+has a private `aceedu-files` bucket and a branch-scoped read/write credential;
+the settings are stored only in ignored local `.env`. Neon Free includes
+5 GB of object storage per project, so stay within the included quota.
 
 ## Execution results
 
@@ -47,19 +49,21 @@ through chat.
 | Live SQL smoke tests | Dashboard analytics, school short-name generation, and school-slug generation executed successfully |
 | Neon integration suite via application pool | 2 live tests passed: query/RPC types, sessions, and concurrent pooled queries; tests used `aceedu_owner` |
 | Supabase database export/data copy | Intentionally skipped; start with a new Neon school account. Supabase remains untouched |
-| S3-compatible object transfer and browser upload/download/CORS | Not run; no non-production target bucket or object-storage credentials |
+| Neon Object Storage | Private bucket provisioned on the existing branch; branch-scoped storage read/write credential configured locally |
+| Live private storage tests | Upload, download, expiration, unauthorized access, deletion, signed content length, and `If-None-Match` passed; browser CORS preflight allowed the AceEdu origin and rejected an unrelated origin |
 | Tenant-isolation tests across isolated schools | Not run; no staging accounts or runtime application role |
 | Cloudflare/API staging health check and application workflows | Worker proxy code is ready and unit-tested, but Render API and Cloudflare deployment are not configured; public `/api/health` still returns HTML |
 | EIS legacy records | EIS schema is present and EIS user/exam tables are empty; no records were exported or imported |
 
-The current full server/client suite is **120 passed, 0 failed, 1 skipped**,
-including the three Cloudflare Worker proxy tests and the two live Neon
-integration tests. The Vite production build passed. The skipped optional test
-is the object-storage integration test. An initial live Neon test attempt hit
-a transient DNS/connection timeout; endpoint DNS and TCP checks succeeded and
-both database tests passed on retry. Wrangler's dry-run could not complete
-because npm registry access failed with `ECONNRESET`; no Worker deployment
-was attempted. These results do not establish hosted API or storage readiness.
+The full server/client suite is **121 passed, 0 failed, 0 skipped**, including
+the three Cloudflare Worker tests, two live Neon database tests, and the live
+Neon Object Storage lifecycle test. The Vite production build passed. Live
+storage testing also confirmed browser CORS preflight behavior for the
+configured origin. An earlier database test attempt hit a transient
+DNS/connection timeout; the endpoint resolved and both database tests passed
+on retry. Wrangler's dry-run could not complete because npm registry access
+failed with `ECONNRESET`; no Worker deployment was attempted. Hosted API and
+full browser application workflows remain unverified.
 
 ## Migration execution and validation
 
@@ -106,11 +110,13 @@ rerun.
 
 ### S3-compatible object storage
 
-- A private Cloudflare R2 bucket for new uploads, its account endpoint, bucket
-  name, and access key/secret with bucket-scoped object permissions.
-- Configure CORS for the exact frontend origin, `GET`/`PUT`,
-  `Content-Type`, and `If-None-Match`; test signed upload/download before
-  accepting private files.
+- Neon Object Storage is enabled on the existing free `schema-migration`
+  branch. The private `aceedu-files` bucket, scoped read/write credential,
+  path-style endpoint, and restricted CORS are configured and live-tested.
+- The Neon Free plan includes 5 GB object storage per project. Monitor storage
+  and egress so the project stays within free-plan limits.
+- Lifecycle configuration is not enforced by Neon Object Storage; retain the
+  existing server-side authorization and manage any required cleanup explicitly.
 
 ### Fresh account
 
@@ -123,7 +129,8 @@ rerun.
 - Create a Render Node Web Service with `npm ci && npm run build` and `npm
   start`; set `NODE_ENV=production`, `APP_ORIGIN` to the Cloudflare site URL,
   `DATABASE_URL`, a fresh `SESSION_SECRET`, `TRUST_PROXY=true`, and all
-  required R2 settings. Render supplies `PORT`.
+  required Neon `OBJECT_STORAGE_*` settings from the ignored local `.env`.
+  Render supplies `PORT`.
 - Do not put `MIGRATION_DATABASE_URL` in the running API service.
 - Set the Cloudflare Worker `API_ORIGIN` variable to the Render HTTPS origin,
   deploy `wrangler.json`, then verify both the Render and Cloudflare
@@ -155,22 +162,21 @@ not been run; deploying it will update the currently hosted Cloudflare Worker.
 
 ## Next safe actions
 
-1. Create the private R2 bucket, scoped access token, and CORS settings; add
-   the `OBJECT_STORAGE_*` settings to Render.
-2. Create and deploy the Render Node Web Service with the pooled
+1. Create and deploy the Render Node Web Service with the pooled
    `DATABASE_URL`, `APP_ORIGIN=https://aceedu-mvp.theacesmadeit.workers.dev`,
    `TRUST_PROXY=true`, and a new `SESSION_SECRET`. Keep migration credentials
-   out of the running API service.
-3. Set Cloudflare's Worker `API_ORIGIN` to the Render HTTPS origin, then
+   out of the running API service. Copy the `OBJECT_STORAGE_*` settings from
+   ignored local `.env` into Render's environment settings.
+2. Set Cloudflare's Worker `API_ORIGIN` to the Render HTTPS origin, then
    deploy the repository's Worker configuration when ready to update the
    currently hosted Worker.
-4. Verify `/api/health` through both Render and Cloudflare. Register a new
+3. Verify `/api/health` through both Render and Cloudflare. Register a new
    school account in Neon; the previous Supabase account was intentionally
    not transferred.
-5. Test login/session persistence, school isolation, core school workflows,
+4. Test login/session persistence, school isolation, core school workflows,
    private file access, and concurrent requests before accepting real school
    data.
 
 No Supabase export, data copy, or production database change is needed for
-this fresh start. The staging schema and Neon connection are ready; hosted API,
-R2 storage, account registration, and end-to-end validation remain pending.
+this fresh start. The database and private object storage are ready; hosted
+API, account registration, and end-to-end validation remain pending.
