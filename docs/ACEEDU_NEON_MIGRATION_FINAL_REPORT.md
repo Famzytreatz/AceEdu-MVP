@@ -2,103 +2,106 @@
 
 ## Status
 
-**STAGING MIGRATION BLOCKED — CREDENTIALS OR INFRASTRUCTURE MISSING**
+**STAGING SCHEMA APPLIED — APPLICATION AND DATA CUTOVER BLOCKED**
 
-This checkout is on local Git branch `main` at commit
-`8e9a493c0130cb00d3f2414709c379f27262eb8a`. The report file is untracked; no
-other local changes were present at the latest check. No external database,
-object store, or Vercel deployment was accessed. No SQL or data migration was
-run.
+Local checkout: branch `main`, commit
+`9ff41a46dcd4a099a570d225c690307c8fbd291e`. The migration changes listed
+below are uncommitted. On the existing non-default Neon branch, I applied all
+30 generated migrations and verified the target schema and ledger directly
+through the Neon connector. This is staging-branch schema work only; no
+production Supabase database, production traffic, or production data was
+accessed or changed.
 
-The user reports that Neon project `aceedu-migration` (project ID
-`rough-hill-34131062`), database `aceedu`, PostgreSQL 17, branch
-`schema-migration` (branch ID `br-lucky-cloud-bh5yv88b`, parent `main`) exists
-and that `schools`, `enrollments`, and `sessions` each contain zero records.
-These details are recorded as user-provided infrastructure evidence, not
-independently verified from Neon.
+Verified target identity: project `aceedu-migration`
+(`rough-hill-34131062`), database `aceedu`, branch `schema-migration`
+(`br-lucky-cloud-bh5yv88b`), parent `main`, PostgreSQL 17.12. The live branch
+is ready and non-default. `schools`, `enrollments`, and `sessions` remain
+empty. The live `schema_migrations` ledger contains exactly the 30 expected
+migration filenames.
 
-Local preflight checked process and `.env` configuration without printing
-values. `DATABASE_URL`, `MIGRATION_DATABASE_URL`, `SOURCE_DATABASE_URL`, and
-all checked object-storage variables are absent. Local `APP_ORIGIN` and
-`SESSION_SECRET` exist but do not constitute staging runtime configuration.
-Because the Neon URLs are missing, the existing branch, actual database,
-PostgreSQL version, schemas, migration ledger, and table contents could not be
-independently inspected. No second Neon project or branch was created.
+`SOURCE_DATABASE_URL` and the required target object-storage settings are not
+configured locally. `DATABASE_URL` and `MIGRATION_DATABASE_URL` are configured
+and both connected successfully to the existing database on 2027-01-01; the
+application URL uses the pooled hostname, but both URLs authenticate as
+`aceedu_owner`. Neon metadata previously reported `pooler_enabled: false`,
+although the pooled URL connected. The user reports that the site is hosted
+on Cloudflare and selected the separate Node-compatible API-host approach, but
+no API host or Cloudflare route is configured in this repository. A local
+Express startup and `/api/health` check passed in development configuration.
+Do not expose or send credentials through chat.
 
 ## Execution results
 
 | Requirement | Result |
 | --- | --- |
-| Neon project/database/PostgreSQL version/branch identity | User reports the expected existing project/database/PostgreSQL 17/branch. Not independently verified; no Neon credentials available. |
-| Existing foundation tables and row counts | User reports `schools`, `enrollments`, and `sessions` exist with zero rows. Not independently verified. |
-| Existing schema_migrations contents | Not inspected; no Neon credentials available |
-| Child validation branch | Not created; following the instruction not to create another branch |
-| Standalone migrations applied | 0; no migration was attempted |
-| Tables, constraints, indexes, functions and triggers verified live | Not verified |
-| Supabase database export | Not created; no read-only source connection |
-| Supabase Storage export | Not created; no source Storage read/list credentials |
-| Source/target record counts | N/A; no export or copy |
-| Data-copy and foreign-key verification | N/A; no data copy |
-| Identity/serial sequence verification | N/A; no target schema |
-| S3 object counts and SHA-256 checksums | N/A; no bucket or source Storage access |
-| Tenant isolation on two staging schools | Not run; no staging database or test identities |
-| Authentication/session, examination, finance, parent and concurrency tests | Not run live |
-| Real-browser upload/download/CORS testing | Not run; no bucket or staging origin |
-| Vercel staging URL and health check | Not available; no Vercel staging access/configuration |
-| EIS legacy data | Not exported or imported; it remains isolated from any data transfer |
+| Neon project/database/branch/PostgreSQL version | Verified: existing project/database/branch, PostgreSQL 17.12; branch is non-default and parent is `main` |
+| Neon connection URLs | Both configured URLs connected to `aceedu`; application URL uses pooled hostname, migration URL direct hostname; both authenticate as `aceedu_owner` |
+| Local Express API health | Server started against Neon; `/api/health` returned `status=ok`, `database=postgresql` in development configuration |
+| Public Cloudflare URL (`https://aceedu-mvp.theacesmadeit.workers.dev/`) | Frontend serves the Vite shell; `/api/health` returns the same HTML instead of API JSON, so the Express API is not routed at that hostname |
+| Existing foundation tables | Verified live; all three definitions matched the initial migration before application |
+| Foundation row counts | Verified: schools 0, enrollments 0, sessions 0 after migrations |
+| `schema_migrations` | Exactly 30 expected entries; no missing or extra ledger rows |
+| Standalone migrations | 30 of 30 applied in order; each file's DDL and ledger insert were transactional, with several files grouped per connector transaction |
+| Live schema inventory | 46 public tables, 73 public functions, 7 non-internal triggers, 263 constraints, 154 indexes |
+| Security-definer functions | 0 in `public` |
+| Live SQL smoke tests | Dashboard analytics, school short-name generation, and school-slug generation executed successfully |
+| Neon integration suite via application pool | 2 live tests passed: query/RPC types, sessions, and concurrent pooled queries; tests used `aceedu_owner` |
+| Supabase database export/data copy | Not run; `SOURCE_DATABASE_URL` is not configured and Supabase remains untouched |
+| S3-compatible object transfer and browser upload/download/CORS | Not run; no non-production target bucket or object-storage credentials |
+| Tenant-isolation tests across isolated schools | Not run; no staging accounts or runtime application role |
+| Cloudflare/API staging health check and application workflows | Public `/api/health` does not reach Express; the selected separate API host and Cloudflare route are not configured |
+| EIS legacy records | EIS schema is present and EIS user/exam tables are empty; no records were exported or imported |
 
-The previously recorded automated suite result is **118 passed, 0 failed, 3
-skipped**. The skipped tests are the two opt-in Neon integration tests and the
-opt-in S3-compatible storage test. These results are not live infrastructure
-verification and must not be reported as staging completion.
+The current full server/client suite is **117 passed, 0 failed, 1 skipped**.
+The Vite production build passed. The local Express health check passed in
+development configuration. The skipped optional test is the
+object-storage integration test; the two opt-in Neon tests were run separately
+and passed. On a later rerun, an initial attempt hit a transient DNS/connection
+timeout; endpoint DNS and TCP checks succeeded and both live Neon tests passed
+on retry. These results do not establish full application or production
+readiness.
 
-## Latest local migration review
+## Migration execution and validation
 
-Static inspection of the checked-out migration set found 30 generated SQL
-files. `20261021000000_initial_schema.sql` declares `schools`, `enrollments`,
-and `sessions` using `CREATE TABLE IF NOT EXISTS`, and declares its five
-foundation indexes using `CREATE INDEX IF NOT EXISTS`. The next
-`20261021130000_enrollment_profiles.sql` adds enrollment columns with
-`ADD COLUMN IF NOT EXISTS`.
+The already-existing target branch was inspected read-only, its three empty
+foundation tables were compared to the generated initial migration, then each
+migration was executed on that branch in sorted order with its ledger insert
+in the same transaction; several files were grouped per connector
+transaction. A temporary, owner-only SQL script executor was used because the
+Neon SQL connector accepts one top-level command per statement; that helper
+was removed after all migrations completed. One initial connector attempt
+failed on a multi-command statement and rolled back; the retry was successful.
+After local connection URLs were configured, `npm run neon:migrate` completed
+idempotently and skipped all 30 already-recorded migrations.
 
-No `DROP TABLE`, `TRUNCATE`, or `DROP SCHEMA` statement was found in the
-generated migration files. This is a local text review, not execution or
-PostgreSQL 17 validation. The initial `IF NOT EXISTS` clauses prevent those
-three existing tables from being recreated, but PostgreSQL does not compare
-the existing column types, nullability, defaults, identity definitions,
-constraints, or indexes to the declarations when it skips a table. Later
-migrations also contain unguarded `CREATE TABLE` and `ADD CONSTRAINT`
-statements for objects that should be new. Therefore do not run the complete
-migration runner until the remote schema, `schema_migrations` ledger, and
-expected object definitions have been compared.
+PostgreSQL 17.12 accepted the complete migration set. The final live checks
+confirmed 30/30 ledger entries, the schema inventory above, no public
+security-definer functions, zero rows in the foundation tables, and successful
+execution of selected application SQL functions. Three source migration
+defects were fixed in the working tree before those files were applied:
+missing PL/pgSQL `END;` terminators in the class-subject and class-promotion
+migrations, and a misspelled pathway-subject table reference in a function.
 
-When secure credentials become available, perform read-only Neon preflight
-first: establish the actual database and branch from each connection without
-logging the URL; query `current_database()`, `version()`, and the configured
-branch identity; list `public` tables; inspect `schema_migrations` if it
-exists; and compare column metadata, constraints, indexes, identities, and
-sequences for the three existing foundation tables to the initial migration.
-Also inspect table row counts and unexpected objects. Stop on any mismatch or
-unrecorded pre-existing migration state. Only if those checks match should
-`npm run neon:migrate` be run with the direct `MIGRATION_DATABASE_URL`. Its
-tracking table is created if absent and each SQL file and ledger insert are
-committed in one per-file transaction; earlier successful files remain
-committed if a later file fails. Stop at the first error, retain logs without
-secrets, and do not drop/recreate tables or reset the branch to bypass a
-failure.
+Live adapter/session/concurrency integration tests passed through the pooled
+URL, but used `aceedu_owner`. They do not verify least-privilege runtime
+grants, tenant behavior with two authenticated schools, storage, or complete
+workflows through the Express API.
+
+The first live adapter run caught a bulk-insert column-selection defect. It was
+fixed in `server/supabase.js`, and the complete live adapter test passed on
+rerun.
 
 ## Exact missing credentials and resources
 
 ### Neon
 
-- `DATABASE_URL`: pooled endpoint for the isolated validation branch and
-  staging application.
-- `MIGRATION_DATABASE_URL`: direct endpoint for the isolated validation
-  branch.
+- `DATABASE_URL` and `MIGRATION_DATABASE_URL` are configured locally and
+  verified against the correct database. Both currently use `aceedu_owner`;
+  replace the runtime URL with a restricted role before deployment.
 - Neon confirms the identity and permissions of the user-reported existing
   project, database, PostgreSQL version, and `schema-migration` branch. Do not
   create another project or branch.
-- Migration-role credentials with DDL privileges.
+- Separate migration-role credentials with DDL privileges.
 - Separate limited application-role credentials, with only required table
   DML and function execution permissions.
 - Dedicated integration-test role and pooled URL. The current database
@@ -124,20 +127,24 @@ failure.
 ### Supabase source exports
 
 - `SOURCE_DATABASE_URL` for a verified read-only database role with required
-  schema/table/sequence read access.
+  schema/table/sequence read access; it is not currently configured.
+- Supabase API credentials are present in the local `.env`, but no export has
+  been performed with them.
 - Read/list credentials for the private Supabase Storage buckets.
 - An encrypted, access-controlled destination for database dumps, object
   exports, manifests, and checksums, outside GitHub.
 
 ### Staging deployment
 
-- A separate non-production Vercel project/deployment and HTTPS staging
-  origin.
+- Provision an HTTPS staging origin on the selected separate Node-compatible
+  API host. The backend is a long-running Express/Node server.
+- Configure Cloudflare to proxy same-origin `/api` requests to that API host;
+  the supplied public URL currently returns the SPA shell rather than API JSON.
+  Preserve session-cookie behavior and verify `/api/health` returns JSON.
 - Staging runtime values for `DATABASE_URL`, `SESSION_SECRET`, `APP_ORIGIN`,
   `OBJECT_STORAGE_ENDPOINT`, `OBJECT_STORAGE_REGION`,
   `OBJECT_STORAGE_BUCKET`, `OBJECT_STORAGE_ACCESS_KEY_ID`,
   `OBJECT_STORAGE_SECRET_ACCESS_KEY`, and `TRUST_PROXY` as applicable.
-- Vercel project access and a staging domain/TLS configuration.
 - Keep `MIGRATION_DATABASE_URL` and `SOURCE_DATABASE_URL` out of normal
   application runtime configuration.
 
@@ -149,51 +156,44 @@ replace the required non-production credentials and branch checks.
 
 ## EIS legacy isolation
 
-The EIS legacy migration is present in the standalone migration set. EIS
-tables lack the current school-level tenant model. No EIS data was exported or
-copied. If schema migrations are later applied, verify that the runtime
-application role has no access to `public.eis_*`, and do not expose those
-tables through multi-school routes. Keep any future EIS data archive separate.
+The EIS legacy migration has been applied to this staging schema. The EIS
+legacy user and exam tables are empty, and no EIS records were exported or
+copied. EIS tables lack the current school-level tenant model; do not expose
+them through multi-school routes. Only `aceedu_owner` exists on this branch,
+so a separate restricted application role and explicit EIS privilege review
+remain mandatory before application connectivity is configured. Keep any
+future EIS data archive separate.
 
 ## Rollback and safety
 
-No external operation occurred, so there is nothing to roll back. The original
-Supabase database and Storage were not modified. Before a future attempt,
-verify the user-reported existing `schema-migration` branch against secure
-connection identity and inspect its current objects. Do not create another
-branch unless separately authorized. The migration runner commits each
-migration separately, so on failure stop, preserve the branch and logs, and do
-not drop, truncate, or reset objects to bypass safeguards.
-
-Production traffic has not been switched. No production cutover, source
-decommissioning, or destructive operation is authorized by this report.
+The staging schema migrations committed on the existing `schema-migration`
+branch. No source records or objects were transferred, and the original
+Supabase database and Storage were not modified. Do not reset, drop, truncate,
+or recreate the branch or tables to bypass issues. Production traffic has not
+been switched; production cutover and source decommissioning remain
+unauthorized.
 
 ## Next safe actions
 
-Once credentials and resources are supplied through secure environment
-configuration, resume in this order:
+1. Configure `DATABASE_URL` with the existing branch's pooled hostname and
+   configure `MIGRATION_DATABASE_URL` with its direct hostname; use a
+   least-privilege runtime role and a separate migration role. Do not use
+   `aceedu_owner` for normal application traffic.
+2. Confirm pooling is enabled/usable for the configured runtime connection;
+   Neon currently reports `pooler_enabled: false` despite listing a pooled
+   hostname.
+3. Run the opt-in PostgreSQL integration suite, migrated-RPC tests, and
+   application health check using secure configuration.
+4. Provision the private non-production S3-compatible bucket and run signed
+   upload/download, CORS, expiry, authorization, and delete tests.
+5. Create isolated staging school identities and test tenant/role denials,
+   sessions, registration, examinations, finance, and concurrent requests.
+6. Prepare read-only encrypted Supabase exports. Keep EIS records separate;
+   verify source/target row counts, foreign keys, identities/sequences, and
+   object hashes before any explicitly authorized data transfer.
+7. Provision and validate the separate Node API host, then route `/api` to it
+   from the Cloudflare frontend. Do not switch production traffic.
 
-1. Confirm that pooled and direct Neon URLs both identify the user-reported
-   existing `schema-migration` branch and `aceedu` database; independently
-   verify PostgreSQL 17.
-2. Read-only inspect table contents, `schema_migrations`, and the exact
-   foundation definitions; compare them to the generated initial migration.
-   Stop on mismatches or unexpected target data.
-3. Provision and validate the private non-production bucket and CORS/signing.
-4. Apply remaining migrations using only the verified direct URL, relying on
-   the existing idempotent foundation DDL and migration tracking. Stop at the
-   first error; never drop/recreate foundation tables.
-5. Run live Neon and actual migrated-RPC tests using the dedicated
-   integration role.
-6. Create synthetic School A and B fixtures and run tenant/role denial tests.
-7. Prepare read-only encrypted Supabase exports; keep EIS data separate.
-8. Compare inventories and target contents before any explicitly authorized
-   staging data copy. If seeded target rows or schema mismatches exist, stop;
-   do not truncate or delete them.
-9. Transfer files separately and verify counts, sizes, metadata, and SHA-256
-   checksums.
-10. Run application and real-browser tests, then deploy only to the separate
-   Vercel staging environment.
-
-**Production cutover readiness: NOT READY.** No staging environment has yet
-been verified.
+**Production cutover readiness: NOT READY.** The staging schema is applied
+and verified, but application credentials, integration testing, storage,
+source export/data transfer, and deployment validation remain outstanding.

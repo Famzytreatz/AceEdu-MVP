@@ -1,5 +1,13 @@
 # AceEdu Supabase to Neon Migration — Completion Report
 
+> **Current execution update:** This report records the original code-migration
+> baseline. All 30 schema migrations have since been applied and verified on
+> the existing non-production `schema-migration` branch. The application is
+> not yet connected, and no source data or files have been transferred. See
+> [the current final report](./ACEEDU_NEON_MIGRATION_FINAL_REPORT.md) and
+> [production-readiness checklist](./ACEEDU_NEON_PRODUCTION_READINESS.md) for
+> live evidence and remaining blockers.
+
 ## 1. Files changed
 
 - `server/database.js`: Neon pooled and direct pool configuration, health check,
@@ -25,12 +33,14 @@
 ## 2. Database migrations
 
 All 30 Supabase migration files were converted into standalone PostgreSQL
-migrations. The conversion excludes Supabase-specific RLS role grants,
-`storage.buckets` seed rows, `anon`/`authenticated` roles, and
-`security definer` definitions.
+migrations, excluding Supabase-specific RLS role grants, `storage.buckets`
+seed rows, `anon`/`authenticated` roles, and `security definer` definitions.
+All 30 were applied to the verified existing Neon staging branch and recorded
+in `schema_migrations`. PostgreSQL 17.12 reported 46 public tables, 73
+functions, 7 non-internal triggers, 263 constraints, and 154 indexes. The
+initial `schools`, `enrollments`, and `sessions` tables remain empty.
 
-No migration has been applied to an external database because Neon credentials
-and target access were not available.
+No Supabase records or Storage objects have been exported or copied.
 
 ## 3. Supabase dependencies remaining
 
@@ -48,8 +58,10 @@ and target access were not available.
   skipped, 0 failed.
 - Vite production build: passed.
 - Migration scripts and database adapter: Node syntax checked.
-- Live Neon, source export, feature, session-persistence, concurrent-request,
-  and end-to-end tests are blocked by unavailable credentials and external access.
+- Selected live Neon SQL smoke tests passed after migration. The opt-in
+  application integration suite, source export, feature, session-persistence,
+  concurrent-request, and end-to-end tests remain blocked by missing secure
+  runtime/source credentials and external storage/deployment access.
 
 ## 5. Security findings and improvements
 
@@ -74,8 +86,8 @@ Outstanding security work:
 
 ## 6. Deployment changes required
 
-Configure these production environment variables (for example on Render, as
-described in `README.md`):
+Configure these production environment variables in the separate Vercel
+staging deployment:
 
 - `DATABASE_URL`: Neon pooled application connection.
 - `MIGRATION_DATABASE_URL`: Neon direct migration connection.
@@ -90,12 +102,14 @@ Add Neon IP/TLS configuration as required by the Neon project.
 
 ## 7. Outstanding tasks
 
-- Apply `neon/migrations/` to the Neon `schema-migration` branch.
-- Verify the migration against PostgreSQL 17.
+- Configure separate least-privilege runtime and migration roles, pooled
+  `DATABASE_URL`, and direct `MIGRATION_DATABASE_URL`.
+- Run the application integration suite and tenant-isolation tests against the
+  migrated PostgreSQL 17 staging branch.
 - Copy source records in dependency order.
 - Preserve and validate IDs and foreign-key relationships.
 - Validate source and target counts and foreign-key integrity.
-- Select and configure a durable production file-storage provider.
+- Provision and test a private durable object-storage bucket.
 - Run registration, login/logout, roster, curriculum, exam, finance, parent,
   premium, session, concurrency, and teacher/student portal tests.
 - Remove the temporary compatibility adapter by converting remaining
@@ -104,7 +118,7 @@ Add Neon IP/TLS configuration as required by the Neon project.
 
 ## External blocking status
 
-The migration is implemented locally and verified without live credentials.
-Database application, data export, Neon migration, live FK validation, and
-end-to-end external tests cannot be completed until database credentials and
-explicit migration authorization are available.
+The staging schema migration is complete. Source export, data transfer,
+object-storage setup, application connectivity, and end-to-end external tests
+remain blocked by missing secure credentials and infrastructure. Production
+Supabase and traffic remain untouched.

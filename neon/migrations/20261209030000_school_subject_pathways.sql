@@ -58,7 +58,7 @@ begin
       foreign key (pathway_id, class_level_id, school_id)
       references public.school_subject_pathways (id, class_level_id, school_id);
   end if;
-end
+end;
 $$;
 
 create or replace function public.save_school_subject_pathway(
@@ -543,7 +543,7 @@ begin
         )
     ) or exists (
       select 1
-      from public.student_subject_pathway_subjects pathway_subject
+      from public.school_subject_pathway_subjects pathway_subject
       where pathway_subject.school_id = target_school_id
         and pathway_subject.class_level_id = target_class_level_id
         and pathway_subject.pathway_id = target_pathway_id

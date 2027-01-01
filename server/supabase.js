@@ -332,8 +332,9 @@ export class QueryBuilder {
     return ` where ${this.filters.map((filter) => this.buildFilter(filter)).join(" and ")}`
   }
 
-  buildPayloadColumns() {
-    const entries = Object.entries(this.payload || {})
+  buildPayloadColumns(payload = this.payload) {
+    const firstRow = Array.isArray(payload) ? payload[0] : payload
+    const entries = Object.entries(firstRow || {})
     return {
       entries,
       columns: entries.map(([key]) => identifier(key)).join(", "),
@@ -366,7 +367,7 @@ export class QueryBuilder {
       } else if (this.operation === "insert" || this.operation === "upsert") {
         const rows = Array.isArray(this.payload) ? this.payload : [this.payload]
         if (!rows.length) return { data: [], error: null }
-        const { entries } = this.buildPayloadColumns()
+        const { entries } = this.buildPayloadColumns(rows)
         const columnNames = entries.map(([key]) => identifier(key))
         const rowPlaceholders = rows.map((row) =>
           `(${entries

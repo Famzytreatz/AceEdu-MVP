@@ -41,6 +41,18 @@ On PowerShell, you can copy the example environment with
 cannot start yet; account registration and sign-in require a running API,
 `DATABASE_URL`, and the Neon migrations applied.
 
+## Cloudflare frontend and API routing
+
+The supplied public Cloudflare URL serves the Vite frontend, but a request to
+`/api/health` currently returns the frontend HTML instead of the Express API
+health response. This repository has no Cloudflare deployment configuration.
+`npm run build` produces static frontend assets; `npm start` runs the
+long-running Express server. A static/asset deployment alone does not start
+that server. The selected migration approach is to keep Express on a separate
+Node-compatible API host and route same-origin `/api` requests from Cloudflare
+to it. The API host and Cloudflare route are not configured yet. Verify that
+`/api/health` returns JSON before relying on the hosted app.
+
 ## Deploy one shared app on Render
 
 The Express server serves the built Vite client and `/api` from the same origin
