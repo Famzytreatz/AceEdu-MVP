@@ -12,8 +12,9 @@ old Supabase account; no source export or data transfer is planned. A
 Cloudflare Worker proxy and deployment config have been added and unit-tested,
 and a private Neon Object Storage bucket is provisioned on the existing branch.
 Its scoped credential and CORS are configured locally and live-tested. The
-Render API and Worker deployment are not configured yet. The current public
-`/api/health` still returns SPA HTML until that deployment.
+Vercel Express entry point is prepared, but the API and Worker have not
+been deployed yet. The current public `/api/health` still returns SPA HTML
+until that deployment.
 
 ## 1. Durable object storage
 
@@ -284,8 +285,11 @@ Live infrastructure evidence and remaining work:
 
 High:
 
-- The Express API has not been deployed to Render, and the Cloudflare Worker
-  proxy has not been deployed or given `API_ORIGIN`.
+- The Express API has not been deployed to Vercel, and the Cloudflare Worker
+  proxy has not been deployed or given the Vercel `API_ORIGIN`.
+- The current in-memory Express rate-limit counters are isolated per Vercel
+  function instance; use a shared rate-limit store or edge protection before
+  relying on them as global authentication throttles.
 - Live tenant isolation has not been exercised.
 - Full browser file workflows and app-level authorization have not yet been
   exercised through the deployed API.
@@ -332,17 +336,17 @@ Low:
 
 ## 10. Hosting steps still required
 
-1. Deploy the Express service to Render with `npm ci && npm run build` and
-   `npm start`. Set `NODE_ENV=production`, pooled `DATABASE_URL`,
-   `APP_ORIGIN=https://aceedu-mvp.theacesmadeit.workers.dev`,
+1. Import the repository into Vercel as an Express project. Set the pooled
+   `DATABASE_URL`, `APP_ORIGIN=https://aceedu-mvp.theacesmadeit.workers.dev`,
    `TRUST_PROXY=true`, `SESSION_SECRET`, and `OBJECT_STORAGE_*` settings from
-   the ignored local `.env`. Do not set `MIGRATION_DATABASE_URL` on the
-   running service.
-2. Set Cloudflare Worker `API_ORIGIN` to the Render HTTPS origin and deploy
-   `wrangler.json`. This updates the current Worker, so deploy only when ready.
-3. Verify `/api/health` returns PostgreSQL JSON through both origins, then
+   the ignored local `.env`. Do not set migration or source database URLs on
+   the running API. Set the Function region near Neon (Frankfurt, `fra1`).
+2. Verify the Vercel API's `/api/health` returns PostgreSQL JSON.
+3. Set Cloudflare Worker `API_ORIGIN` to the Vercel HTTPS origin and deploy
+   `wrangler.json` only when ready to route the current site to Vercel.
+4. Verify `/api/health` returns PostgreSQL JSON through both origins, then
    register a new school account in Neon and test login/session persistence.
-4. Complete tenant isolation, core workflow, file access, and concurrency
+5. Complete tenant isolation, core workflow, file access, and concurrency
    tests before accepting real school data.
 
 No Supabase source export or record-count validation is required for the

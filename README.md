@@ -52,17 +52,16 @@ browser `Origin` and session cookies, and replaces forwarded-proxy headers
 with Cloudflare-derived values. It returns a clear 503 until `API_ORIGIN` is
 configured. Deployment has not been run from this checkout.
 
-## Host the Express API on Render
+## Host the Express API on Vercel
 
-Keep the current Cloudflare URL for the frontend and deploy Express as a Render
-Web Service:
+Keep Cloudflare hosting the frontend and deploy Express as a Vercel Node.js
+Function:
 
-1. Push this project to GitHub and create a Render Web Service connected to the
-   repository and branch you want to deploy.
-2. Set the build command to `npm ci && npm run build` and the start command to
-   `npm start`.
-3. Add these environment variables in Render (do not commit real values):
-   - `NODE_ENV` = `production`
+1. Push this project to GitHub and import the same repository into Vercel.
+   Set the root directory to the repository root and the framework preset to
+   **Express**. The root `index.js` exports the API-only Express app; no Vite
+   build or output directory is needed for the API deployment.
+2. Add these environment variables to the Vercel **Production** environment:
    - `APP_ORIGIN` = `https://aceedu-mvp.theacesmadeit.workers.dev`
    - `SESSION_SECRET` = a newly generated random value of at least 32 bytes
    - `DATABASE_URL` = the pooled Neon connection string already tested locally
@@ -71,28 +70,35 @@ Web Service:
      `OBJECT_STORAGE_BUCKET`, and `OBJECT_STORAGE_FORCE_PATH_STYLE` for the
      private S3-compatible bucket (required for production startup)
    - `TRUST_PROXY` = `true`
-4. Do not add `MIGRATION_DATABASE_URL` to the running API service. It is only
-   needed when applying migrations; Render supplies `PORT` automatically.
-5. Deploy, copy the Render service origin (for example,
-   `https://aceedu-api.onrender.com`), and check its `/api/health` endpoint.
-6. From the repository root, authenticate Wrangler to the Cloudflare account
+3. Vercel sets `NODE_ENV` for production deployments. Do not add
+   `MIGRATION_DATABASE_URL` or `SOURCE_DATABASE_URL` to the running API; the
+   direct migration URL is only needed when applying migrations. Vercel
+   supplies the function runtime, so `PORT` is not needed.
+4. Deploy the API and check its Vercel origin's `/api/health` endpoint. It
+   must return JSON with `status: "ok"` and `database: "postgresql"`.
+5. From the repository root, authenticate Wrangler to the Cloudflare account
    that owns `aceedu-mvp.theacesmadeit.workers.dev` with
    `npx wrangler@4 login`. Build the frontend with `npm run build`, then set
-   the Worker binding with `npx wrangler@4 secret put API_ORIGIN` and enter
-   the Render HTTPS origin when prompted (for example,
-   `https://aceedu-api.onrender.com`, without a path).
-7. Run `npx wrangler@4 deploy`. This updates the existing Worker to serve
-   `dist` and proxy `/api`; do not deploy until you are ready to update the
-   currently hosted frontend. Run `npx wrangler@4 deploy --dry-run` first when
-   npm registry access is available.
-8. Check
-   `https://aceedu-mvp.theacesmadeit.workers.dev/api/health`; it must return
-   JSON with `status: "ok"` and `database: "postgresql"`.
+   the Worker secret using `npx wrangler@4 secret put API_ORIGIN`. Enter the
+   Vercel HTTPS origin (for example, `https://aceedu-api.vercel.app`, without
+   a path).
+6. Run `npx wrangler@4 deploy` only when ready to route the live Cloudflare
+   frontend's `/api` requests to Vercel. Check
+   `https://aceedu-mvp.theacesmadeit.workers.dev/api/health` afterward; it
+   must return the same PostgreSQL health JSON.
+
+Vercel Functions can have cold starts and plan usage limits; they are not an
+always-on server. Choose the Function region closest to the Neon database
+(Frankfurt, `fra1`, for the current Neon endpoint). Production file uploads
+use signed URLs directly to Neon Object Storage, so file bytes do not pass
+through the Vercel function. The current in-memory rate-limit counters are
+per function instance, not a shared global limit; configure a shared rate-limit
+store or edge protection before relying on them for production throttling.
 
 The existing Neon Free project has Neon Object Storage enabled on its
 `schema-migration` branch. A private `aceedu-files` bucket and a branch-scoped
 read/write credential have been created. The connection settings are in the
-ignored local `.env`; copy the `OBJECT_STORAGE_*` values into Render's
+ignored local `.env`; copy the `OBJECT_STORAGE_*` values into Vercel's
 environment settings without adding `.env` to Git. The bucket CORS allows only
 the current Cloudflare frontend origin and the required file methods/headers.
 Neon Free includes up to 5 GB of object storage per project and requires no
@@ -102,7 +108,7 @@ and [Neon pricing](https://neon.com/pricing).
 
 Generate `SESSION_SECRET` locally with
 `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`
-and paste it directly into Render's environment settings. Do not send secrets
+and paste it directly into Vercel's environment settings. Do not send secrets
 through chat. The existing Supabase account will not exist in the empty Neon
 database; after deployment, use the app's registration flow to create your
 school account again.

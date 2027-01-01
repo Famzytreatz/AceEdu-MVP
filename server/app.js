@@ -32,7 +32,7 @@ import portalAuthRouter from "./routes/portal-auth.js"
 import { parentRouter, studentRouter, teacherRouter } from "./routes/portal.js"
 import { handleObjectStorageRequest } from "./supabase.js"
 
-export function createApp() {
+export function createApp({ serveClient = config.isProduction } = {}) {
   const app = express()
 
   app.disable("x-powered-by")
@@ -177,7 +177,7 @@ export function createApp() {
     res.status(404).json({ error: "API endpoint not found." }),
   )
 
-  if (config.isProduction) {
+  if (config.isProduction && serveClient) {
     const clientDistPath = path.resolve(
       path.dirname(fileURLToPath(import.meta.url)),
 

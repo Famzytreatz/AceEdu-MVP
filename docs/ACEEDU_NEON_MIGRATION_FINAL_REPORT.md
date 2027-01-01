@@ -25,12 +25,12 @@ the original Supabase account and database remain untouched. `DATABASE_URL`
 and `MIGRATION_DATABASE_URL` connect to the existing Neon database; both
 authenticate as `aceedu_owner`, which the user accepts for now. This is
 functional but grants the application more database privilege than necessary.
-The site is hosted on Cloudflare. A same-origin Worker proxy and deployment
-configuration are now in the repository, but neither the Render API nor a
-Worker deployment has been configured. The existing Neon Free project also
-has a private `aceedu-files` bucket and a branch-scoped read/write credential;
-the settings are stored only in ignored local `.env`. Neon Free includes
-5 GB of object storage per project, so stay within the included quota.
+The frontend is hosted on Cloudflare. A Vercel Express entry point and a
+same-origin Cloudflare Worker proxy are now in the repository, but neither the
+Vercel API nor the Worker has been deployed. The existing Neon Free project
+also has a private `aceedu-files` bucket and a branch-scoped read/write
+credential; the settings are stored only in ignored local `.env`. Neon Free
+includes 5 GB of object storage per project, so stay within the included quota.
 
 ## Execution results
 
@@ -38,7 +38,7 @@ the settings are stored only in ignored local `.env`. Neon Free includes
 | --- | --- |
 | Neon project/database/branch/PostgreSQL version | Verified: existing project/database/branch, PostgreSQL 17.12; branch is non-default and parent is `main` |
 | Neon connection URLs | Both configured URLs connected to `aceedu`; application URL uses pooled hostname, migration URL direct hostname; both authenticate as `aceedu_owner` |
-| Local Express API health | Server started against Neon; `/api/health` returned `status=ok`, `database=postgresql` in development configuration |
+| Local Express API health | Existing server and the new Vercel Express entry both returned PostgreSQL health JSON in local smoke tests; the Vercel entry test used production configuration |
 | Public Cloudflare URL (`https://aceedu-mvp.theacesmadeit.workers.dev/`) | Existing deployment serves the Vite shell; `/api/health` still returns HTML until the new Worker proxy is deployed and `API_ORIGIN` is configured |
 | Existing foundation tables | Verified live; all three definitions matched the initial migration before application |
 | Foundation row counts | Verified: schools 0, enrollments 0, sessions 0 after migrations |
@@ -52,7 +52,7 @@ the settings are stored only in ignored local `.env`. Neon Free includes
 | Neon Object Storage | Private bucket provisioned on the existing branch; branch-scoped storage read/write credential configured locally |
 | Live private storage tests | Upload, download, expiration, unauthorized access, deletion, signed content length, and `If-None-Match` passed; browser CORS preflight allowed the AceEdu origin and rejected an unrelated origin |
 | Tenant-isolation tests across isolated schools | Not run; no staging accounts or runtime application role |
-| Cloudflare/API staging health check and application workflows | Worker proxy code is ready and unit-tested, but Render API and Cloudflare deployment are not configured; public `/api/health` still returns HTML |
+| Cloudflare/API staging health check and application workflows | Vercel Express entry and Worker proxy code are ready, but neither has been deployed; public `/api/health` still returns HTML |
 | EIS legacy records | EIS schema is present and EIS user/exam tables are empty; no records were exported or imported |
 
 The full server/client suite is **121 passed, 0 failed, 0 skipped**, including
@@ -62,8 +62,10 @@ storage testing also confirmed browser CORS preflight behavior for the
 configured origin. An earlier database test attempt hit a transient
 DNS/connection timeout; the endpoint resolved and both database tests passed
 on retry. Wrangler's dry-run could not complete because npm registry access
-failed with `ECONNRESET`; no Worker deployment was attempted. Hosted API and
-full browser application workflows remain unverified.
+failed with `ECONNRESET`; no Worker deployment was attempted. A local
+production-mode smoke test through the new Vercel Express entry returned
+PostgreSQL health JSON; this does not verify a hosted Vercel function. Hosted
+API and full browser application workflows remain unverified.
 
 ## Migration execution and validation
 
@@ -126,15 +128,15 @@ rerun.
 
 ### Staging deployment
 
-- Create a Render Node Web Service with `npm ci && npm run build` and `npm
-  start`; set `NODE_ENV=production`, `APP_ORIGIN` to the Cloudflare site URL,
-  `DATABASE_URL`, a fresh `SESSION_SECRET`, `TRUST_PROXY=true`, and all
+- Import the repository into Vercel as an Express project, using the root
+  `index.js` API entry point. Set `APP_ORIGIN` to the Cloudflare site URL,
+  pooled `DATABASE_URL`, a fresh `SESSION_SECRET`, `TRUST_PROXY=true`, and all
   required Neon `OBJECT_STORAGE_*` settings from the ignored local `.env`.
-  Render supplies `PORT`.
-- Do not put `MIGRATION_DATABASE_URL` in the running API service.
-- Set the Cloudflare Worker `API_ORIGIN` variable to the Render HTTPS origin,
-  deploy `wrangler.json`, then verify both the Render and Cloudflare
-  `/api/health` responses return PostgreSQL health JSON.
+- Do not put `MIGRATION_DATABASE_URL` or `SOURCE_DATABASE_URL` in the running
+  API function.
+- Set the Cloudflare Worker `API_ORIGIN` secret to the Vercel HTTPS origin,
+  deploy `wrangler.json` only when ready to change live API routing, then
+  verify `/api/health` through both origins returns PostgreSQL health JSON.
 
 Opt-in tests also require `ACEEDU_RUN_DATABASE_INTEGRATION=true` and, for the
 storage integration test,
@@ -162,15 +164,14 @@ not been run; deploying it will update the currently hosted Cloudflare Worker.
 
 ## Next safe actions
 
-1. Create and deploy the Render Node Web Service with the pooled
-   `DATABASE_URL`, `APP_ORIGIN=https://aceedu-mvp.theacesmadeit.workers.dev`,
-   `TRUST_PROXY=true`, and a new `SESSION_SECRET`. Keep migration credentials
-   out of the running API service. Copy the `OBJECT_STORAGE_*` settings from
-   ignored local `.env` into Render's environment settings.
-2. Set Cloudflare's Worker `API_ORIGIN` to the Render HTTPS origin, then
+1. Create and deploy the Vercel Express project with the pooled `DATABASE_URL`,
+   `APP_ORIGIN=https://aceedu-mvp.theacesmadeit.workers.dev`,
+   `TRUST_PROXY=true`, a new `SESSION_SECRET`, and `OBJECT_STORAGE_*` values
+   from ignored local `.env`. Keep migration credentials out of the runtime.
+2. Set Cloudflare's Worker `API_ORIGIN` to the Vercel HTTPS origin, then
    deploy the repository's Worker configuration when ready to update the
    currently hosted Worker.
-3. Verify `/api/health` through both Render and Cloudflare. Register a new
+3. Verify `/api/health` through both Vercel and Cloudflare. Register a new
    school account in Neon; the previous Supabase account was intentionally
    not transferred.
 4. Test login/session persistence, school isolation, core school workflows,
