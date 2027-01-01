@@ -2,10 +2,19 @@
 
 ## Summary
 
-The repository contains the credential-free migration implementation and
-additional storage, adapter, tenant-isolation, and data-copy hardening. This
-does not constitute production verification: no migrations, source export,
-data copy, or live-traffic cutover have been run.
+The credential-free migration implementation and the full schema migration
+set have been applied to the existing Neon `schema-migration` staging branch
+and verified on PostgreSQL 17.12. On 2027-01-01, both configured database
+URLs connected successfully; the pooled application URL and direct migration
+URL both authenticate as `aceedu_owner`. The live database integration tests
+and Vite build pass, and a local Express startup plus `/api/health` check
+returned `status=ok`. This is not production verification: no source data
+export, data copy, object transfer, Cloudflare API deployment validation, or
+live-traffic cutover has been run. The supplied public Cloudflare URL serves
+the Vite frontend, but its `/api/health` path returns the SPA HTML instead of
+Express health JSON. The selected deployment approach is a separate
+Node-compatible host for Express with Cloudflare proxying same-origin `/api`;
+neither the API host nor the route is configured yet.
 
 ## 1. Durable object storage
 
@@ -94,11 +103,32 @@ Added opt-in Neon integration tests that exercise:
   unsupported relationships.
 - Skips safely in normal unit-test runs.
 
+Live schema evidence (Neon connector, existing `schema-migration` branch):
+
+- 30/30 migration ledger entries match the checked-in migration filenames.
+- 46 public tables, 73 public functions, 7 non-internal triggers, 263
+  constraints, and 154 indexes.
+- Zero public security-definer functions.
+- `schools`, `enrollments`, and `sessions` remain empty.
+- Dashboard analytics, short-name generation, and school-slug generation
+  returned expected results on live PostgreSQL 17.12.
+
+Live validation on 2027-01-01:
+
+- Both opt-in PostgreSQL integration tests passed against the configured
+  `DATABASE_URL`, including query/RPC types, session persistence, and
+  concurrent pooled queries. The tests use transactions and leave no fixture
+  data behind.
+- The full server/client test command passed 117 tests with 0 failures and 1
+  skipped optional test. The Vite production build passed.
+- The live tests used `aceedu_owner`; they do not validate least-privilege
+  runtime grants or complete application workflows.
+- The live adapter test initially found a bulk-insert column-selection bug.
+  The bug was fixed, and both live PostgreSQL integration tests passed on
+  rerun.
+
 Still required:
 
-- Apply the generated migration set to an isolated Neon branch.
-- Run the opt-in tests against that isolated PostgreSQL 17 branch; they are
-  currently skipped because no Neon URL/opt-in was supplied.
 - Exercise nested relationship selects against the migrated schema.
 - Add/run real migrated-function tests for each production RPC signature; the
   fixture RPC validates transport and PostgreSQL types, not application
@@ -161,12 +191,24 @@ Static SQL review:
   tenant design.
 - Supabase-only SQL is absent from `neon/migrations/`.
 
+Migration execution evidence:
+
+- All 30 migrations applied in order, with each file's DDL and ledger insert
+  in the same transaction; several files shared a connector transaction
+  batch. Foundation table definitions were compared to the target before
+  applying follow-on migrations.
+- PostgreSQL 17.12 accepted the migration DDL. The migration runner could not
+  be used locally because its direct URL is not configured; a temporary
+  owner-only script helper was removed after connector execution.
+- Three defects were corrected in the working tree before applying their
+  migrations: missing PL/pgSQL `END;` terminators in class-subject and
+  class-promotion migrations, and a misspelled pathway-subject table
+  reference.
+
 Remaining SQL work:
 
-- Apply and execute the migrations on an isolated Neon PostgreSQL 17 branch;
-  no local `psql`/Docker runtime was available for SQL execution.
-- Live-test `CREATE`, triggers, identity/generated columns, functions, and the
-  EIS legacy tables and exam attempts.
+- Exercise the migrated RPCs and triggers with representative fixture data
+  and expected authorization denials.
 - Validate every function that performs deletes or updates to relationship rows.
 - Add explicit migration rollback or recovery documentation.
 - Review application-role grants because security-invoker routines no longer
@@ -216,25 +258,35 @@ Verified:
 - The guarded migration scripts use only `MIGRATION_DATABASE_URL`; application
   traffic uses the `DATABASE_URL` pool.
 
-Still required:
+Live infrastructure evidence and remaining work:
 
-- Confirm Neon `DATABASE_URL` uses the pooler endpoint.
-- Confirm `MIGRATION_DATABASE_URL` uses the direct endpoint.
-- Confirm production environment variables on the chosen host (Render is
-  documented in `README.md`).
-- Confirm SSL/TLS configuration.
-- Add external Neon health monitoring.
+- The existing branch has an active read-write endpoint and a pooled hostname.
+- Both URLs were tested successfully against the existing database; the
+  application URL used the pooled hostname. Neon metadata previously reported
+  `pooler_enabled: false`, so confirm provider-side pooling configuration
+  before production use.
+- Only the database-owner role `aceedu_owner` exists. Create a separate
+  least-privilege application role and a separate migration role; do not use
+  the owner role for runtime access. Both current URLs authenticate as the
+  owner.
+- `DATABASE_URL` and `MIGRATION_DATABASE_URL` are configured locally and were
+  verified against the existing database; keep the direct URL out of app
+  runtime.
+- Verify TLS and configure external Neon health monitoring.
 
 ## 8. Remaining production risks
 
 High:
 
-- Live database credentials and isolated Neon schema have not been validated.
+- Both configured database URLs use the owner role; a restricted runtime role
+  and separate migration role are required before deployment.
+- No `SOURCE_DATABASE_URL` is configured for database export, and no private
+  object-storage endpoint, bucket, or credentials are configured.
 - Supabase Storage objects have not been migrated or copied.
 - Live tenant isolation has not been exercised.
 - Direct signed upload, provider conditional-write semantics, CORS, and object
   authorization have not been exercised against a live S3-compatible account.
-- PostgreSQL 17 has not parsed or executed the generated migration set.
+- Supabase production data has not been exported or copied.
 
 Medium:
 
@@ -251,24 +303,42 @@ Low:
 
 ## 9. Tests passed
 
-- Server suite: 118 tests, 115 passed, 0 failed, 3 opt-in integration tests
+- Full server/client suite: 118 tests, 117 passed, 0 failed, 1 optional test
   skipped.
-- Skips: 2 Neon integration tests (no `DATABASE_URL`/opt-in) and 1 S3
-  integration test (no non-production storage credentials/opt-in).
-- Vite production build passed.
+- Live Neon integration suite: 2 passed, 0 failed, covering adapter queries,
+  RPC transport/types, sessions, and concurrent pooled connections.
+- Vite production build passed (with the existing large-chunk warning).
+- Local Express server started against Neon and `/api/health` returned
+  `status=ok` with `database=postgresql`; this used development configuration,
+  not the Cloudflare deployment.
 - Node syntax checks passed for adapter, storage, integration tests, and data
   migration script.
-- No live Neon or object-storage test has passed yet.
+- `npm run neon:migrate` completed idempotently and skipped all 30 migrations
+  already recorded on the staging branch.
+- Live Neon schema migration and verification passed: 30/30 migrations,
+  schema inventory and selected SQL smoke tests on PostgreSQL 17.12.
+- The live PostgreSQL tests used `aceedu_owner`; there is no live
+  object-storage test or full app workflow test yet.
 
 ## 10. Deployment blockers
 
 Do not deploy live traffic until:
 
-1. Neon credentials are available securely.
-2. Migrations are applied to an isolated migration branch.
-3. PostgreSQL 17 integration tests pass.
-4. Data migration is run in a staged target and counts/FKs validate.
-5. Private object storage is configured and CORS-tested.
-6. Tenant-isolation tests pass against real data.
-7. Session persistence and concurrent request tests pass.
+1. A least-privilege runtime role, separate migration role, pooled runtime
+   connection, and direct migration connection are securely configured and
+   verified.
+2. Opt-in PostgreSQL/application integration tests pass against the migrated
+   staging branch.
+3. Private object storage is provisioned and signed URL, CORS, expiry,
+   authorization, and deletion tests pass.
+4. Tenant-isolation tests pass using multiple isolated school identities.
+5. Session, authentication, examination, finance, parent portal, registration,
+   and concurrent-request tests pass.
+6. Supabase exports and any authorized staging transfer pass exact count,
+   foreign-key, sequence, and storage-integrity verification.
+7. Provision the selected separate Node API host and route same-origin `/api`
+   requests from Cloudflare to it. The repository contains no Cloudflare
+   deployment configuration, and the supplied public URL currently returns
+   the SPA shell for `/api/health`; verify the staging health check after
+   routing.
 8. Production cutover is explicitly authorized.

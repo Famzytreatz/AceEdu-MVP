@@ -41,7 +41,7 @@ begin
       foreign key (class_level_id, school_id)
       references public.school_class_levels (id, school_id);
   end if;
-end
+end;
 $$;
 
 create table if not exists public.school_class_subject_rules (
