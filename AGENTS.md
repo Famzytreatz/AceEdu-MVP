@@ -42,6 +42,18 @@ This project uses **traditional CSS** (plain `.css` files with class-name select
 - Reuse existing CSS variables (`--color-navy`, `--color-cyan`, spacing/radius tokens) and existing breakpoints (`768px`, `1024px`, `1100px`) instead of adding new systems.
 - Scroll animations use the `.reveal` / `.reveal-stagger` classes and the `useScrollReveal` hook, and respect `prefers-reduced-motion`.
 
+## Design and UI skills
+
+These skills are installed globally at `~/.agents/skills/`. Load the relevant one with the skill tool before starting frontend work; do not wait for the user to invoke it by name.
+
+- `impeccable` — default lead for designing, redesigning, shaping, or polishing any frontend surface. Run its setup/context step and read its craft-floor reference before editing UI.
+- `better-interface` — use for a full interface review or audit; it routes into `better-accessibility`, `better-layout`, `better-writing`, `better-typography`, `better-colors`, `better-ui`, and `better-motion`.
+- `emil-design-eng` — use for interaction and component feel: press/hover/focus states, transitions, popover/tooltip timing, gestures, drag/swipe, and micro-interaction polish.
+
+Narrower skills (`animate`, `better-*`, `mobile-native`, `gestures`, `fix-layout-shift`, `review-animations`, `interrupt-ui`) may be loaded when they match the task more closely. Use `interface-review` for change-scoped review of uncommitted work or a branch; `better-interface` is for reviewing a whole screen, flow, or repository.
+
+Skills guide the work, but this project's rules still apply: plain CSS with existing tokens and breakpoints, no Tailwind or TypeScript, preserve desktop behavior, and respect `prefers-reduced-motion`. If a skill is unavailable in the current environment, fall back to the conventions in this file.
+
 ## Commands
 
 - `npm run dev` - API + client development servers.
