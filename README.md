@@ -45,40 +45,64 @@ cannot start yet; account registration and sign-in require a running API,
 
 The supplied public Cloudflare URL serves the Vite frontend, but a request to
 `/api/health` currently returns the frontend HTML instead of the Express API
-health response. This repository has no Cloudflare deployment configuration.
-`npm run build` produces static frontend assets; `npm start` runs the
-long-running Express server. A static/asset deployment alone does not start
-that server. The selected migration approach is to keep Express on a separate
-Node-compatible API host and route same-origin `/api` requests from Cloudflare
-to it. The API host and Cloudflare route are not configured yet. Verify that
-`/api/health` returns JSON before relying on the hosted app.
+health response. `wrangler.json` and `cloudflare/worker.js` now define the
+Cloudflare Worker that serves the built frontend and forwards same-origin
+`/api` requests to the separate Express host. The Worker forwards the original
+browser `Origin` and session cookies, and replaces forwarded-proxy headers
+with Cloudflare-derived values. It returns a clear 503 until `API_ORIGIN` is
+configured. Deployment has not been run from this checkout.
 
-## Deploy one shared app on Render
+## Host the Express API on Render
 
-The Express server serves the built Vite client and `/api` from the same origin
-in production. To deploy both in one Render Web Service:
+Keep the current Cloudflare URL for the frontend and deploy Express as a Render
+Web Service:
 
 1. Push this project to GitHub and create a Render Web Service connected to the
-   repository and branch you want to test.
+   repository and branch you want to deploy.
 2. Set the build command to `npm ci && npm run build` and the start command to
    `npm start`.
 3. Add these environment variables in Render (do not commit real values):
    - `NODE_ENV` = `production`
-   - `APP_ORIGIN` = the exact HTTPS URL Render assigns to the service
+   - `APP_ORIGIN` = `https://aceedu-mvp.theacesmadeit.workers.dev`
    - `SESSION_SECRET` = a newly generated random value of at least 32 bytes
-   - `DATABASE_URL` = your pooled Neon PostgreSQL connection string
-   - `MIGRATION_DATABASE_URL` = your direct Neon PostgreSQL connection string
+   - `DATABASE_URL` = the pooled Neon connection string already tested locally
    - `OBJECT_STORAGE_ENDPOINT`, `OBJECT_STORAGE_REGION`,
      `OBJECT_STORAGE_ACCESS_KEY_ID`, `OBJECT_STORAGE_SECRET_ACCESS_KEY`,
      `OBJECT_STORAGE_BUCKET`, and `OBJECT_STORAGE_FORCE_PATH_STYLE` for the
-     private S3-compatible bucket
+     private S3-compatible bucket (required for production startup)
    - `TRUST_PROXY` = `true`
-4. Save the variables and deploy. Render supplies `PORT` automatically; do not
-   set it yourself. If you need the Render URL before setting `APP_ORIGIN`, let
-   the first deploy finish or fail, copy the service URL from its page, set the
-   variable, then trigger **Manual Deploy ? Deploy latest commit**.
-5. Check `https://your-service.onrender.com/api/health`, then share the service
-   URL with collaborators so they can test the full app.
+4. Do not add `MIGRATION_DATABASE_URL` to the running API service. It is only
+   needed when applying migrations; Render supplies `PORT` automatically.
+5. Deploy, copy the Render service origin (for example,
+   `https://aceedu-api.onrender.com`), and check its `/api/health` endpoint.
+6. From the repository root, authenticate Wrangler to the Cloudflare account
+   that owns `aceedu-mvp.theacesmadeit.workers.dev` with
+   `npx wrangler@4 login`. Build the frontend with `npm run build`, then set
+   the Worker binding with `npx wrangler@4 secret put API_ORIGIN` and enter
+   the Render HTTPS origin when prompted (for example,
+   `https://aceedu-api.onrender.com`, without a path).
+7. Run `npx wrangler@4 deploy`. This updates the existing Worker to serve
+   `dist` and proxy `/api`; do not deploy until you are ready to update the
+   currently hosted frontend. Run `npx wrangler@4 deploy --dry-run` first when
+   npm registry access is available.
+8. Check
+   `https://aceedu-mvp.theacesmadeit.workers.dev/api/health`; it must return
+   JSON with `status: "ok"` and `database: "postgresql"`.
+
+Create a private Cloudflare R2 bucket for new uploads before deploying the API.
+Create an R2 API token restricted to that bucket with object read/write access,
+and configure the bucket's CORS for the frontend origin, `GET` and `PUT`, and
+the `Content-Type` and `If-None-Match` request headers. Set the R2 endpoint to
+`https://<account-id>.r2.cloudflarestorage.com`, region to `auto`, and
+`OBJECT_STORAGE_FORCE_PATH_STYLE=true`. Save these values in Render's
+environment settings; never put the access key or secret in source control.
+
+Generate `SESSION_SECRET` locally with
+`node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`
+and paste it directly into Render's environment settings. Do not send secrets
+through chat. The existing Supabase account will not exist in the empty Neon
+database; after deployment, use the app's registration flow to create your
+school account again.
 
 Before deploying, apply the required Neon migrations as described above. Use
 test data while collaborators are testing. Never commit database URLs, object

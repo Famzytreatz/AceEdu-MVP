@@ -2,19 +2,16 @@
 
 ## Summary
 
-The credential-free migration implementation and the full schema migration
-set have been applied to the existing Neon `schema-migration` staging branch
-and verified on PostgreSQL 17.12. On 2027-01-01, both configured database
-URLs connected successfully; the pooled application URL and direct migration
-URL both authenticate as `aceedu_owner`. The live database integration tests
-and Vite build pass, and a local Express startup plus `/api/health` check
-returned `status=ok`. This is not production verification: no source data
-export, data copy, object transfer, Cloudflare API deployment validation, or
-live-traffic cutover has been run. The supplied public Cloudflare URL serves
-the Vite frontend, but its `/api/health` path returns the SPA HTML instead of
-Express health JSON. The selected deployment approach is a separate
-Node-compatible host for Express with Cloudflare proxying same-origin `/api`;
-neither the API host nor the route is configured yet.
+The full schema migration set has been applied to the existing Neon
+`schema-migration` staging branch and verified on PostgreSQL 17.12. The pooled
+application URL and direct migration URL connect; both currently authenticate
+as `aceedu_owner`, which the user accepts for initial hosting. The live
+database tests and Vite build pass, and a local Express health check returned
+`status=ok`. The user chose a fresh Neon account instead of copying the single
+old Supabase account; no source export or data transfer is planned. A
+Cloudflare Worker proxy and deployment config have been added and unit-tested,
+but the Render API, R2 bucket, and Worker deployment are not configured yet.
+The current public `/api/health` still returns SPA HTML until that deployment.
 
 ## 1. Durable object storage
 
@@ -265,10 +262,11 @@ Live infrastructure evidence and remaining work:
   application URL used the pooled hostname. Neon metadata previously reported
   `pooler_enabled: false`, so confirm provider-side pooling configuration
   before production use.
-- Only the database-owner role `aceedu_owner` exists. Create a separate
-  least-privilege application role and a separate migration role; do not use
-  the owner role for runtime access. Both current URLs authenticate as the
-  owner.
+- Both current URLs authenticate as `aceedu_owner`. The user accepts the
+  owner role for initial hosting; this is a security risk because runtime
+  credentials have broader privileges than necessary. Keep the credentials
+  private and create a restricted role before handling sensitive production
+  data.
 - `DATABASE_URL` and `MIGRATION_DATABASE_URL` are configured locally and were
   verified against the existing database; keep the direct URL out of app
   runtime.
@@ -278,15 +276,14 @@ Live infrastructure evidence and remaining work:
 
 High:
 
-- Both configured database URLs use the owner role; a restricted runtime role
-  and separate migration role are required before deployment.
-- No `SOURCE_DATABASE_URL` is configured for database export, and no private
-  object-storage endpoint, bucket, or credentials are configured.
-- Supabase Storage objects have not been migrated or copied.
+- No private object-storage endpoint, bucket, or credentials are configured.
+- The Express API has not been deployed to its Node host, and the Cloudflare
+  Worker proxy has not been deployed or given `API_ORIGIN`.
 - Live tenant isolation has not been exercised.
 - Direct signed upload, provider conditional-write semantics, CORS, and object
   authorization have not been exercised against a live S3-compatible account.
-- Supabase production data has not been exported or copied.
+- Neon owner credentials are accepted for initial hosting but remain an
+  elevated-privilege risk.
 
 Medium:
 
@@ -294,7 +291,8 @@ Medium:
 - Local storage fallback must not be used in production.
 - Expired-but-not-yet-expired signed download URLs remain usable by whoever
   possesses them.
-- Keyless tables and large data sets need staged migration planning.
+- The old Supabase account was intentionally not copied; register a new school
+  account after the Neon-backed API is live.
 
 Low:
 
@@ -303,8 +301,8 @@ Low:
 
 ## 9. Tests passed
 
-- Full server/client suite: 118 tests, 117 passed, 0 failed, 1 optional test
-  skipped.
+- Full server/client suite: 121 tests, 120 passed, 0 failed, 1 optional test
+  skipped, including Cloudflare proxy and live Neon tests.
 - Live Neon integration suite: 2 passed, 0 failed, covering adapter queries,
   RPC transport/types, sessions, and concurrent pooled connections.
 - Vite production build passed (with the existing large-chunk warning).
@@ -313,6 +311,9 @@ Low:
   not the Cloudflare deployment.
 - Node syntax checks passed for adapter, storage, integration tests, and data
   migration script.
+- Vite build passed. Wrangler dry-run was attempted but could not complete
+  because npm registry access failed with `ECONNRESET`; no Worker deployment
+  was attempted.
 - `npm run neon:migrate` completed idempotently and skipped all 30 migrations
   already recorded on the staging branch.
 - Live Neon schema migration and verification passed: 30/30 migrations,
@@ -320,25 +321,22 @@ Low:
 - The live PostgreSQL tests used `aceedu_owner`; there is no live
   object-storage test or full app workflow test yet.
 
-## 10. Deployment blockers
+## 10. Hosting steps still required
 
-Do not deploy live traffic until:
+1. Create a private R2 bucket and scoped token; configure CORS for the
+   Cloudflare frontend and set all required `OBJECT_STORAGE_*` variables.
+2. Deploy the Express service to Render with `npm ci && npm run build` and
+   `npm start`. Set `NODE_ENV=production`, pooled `DATABASE_URL`,
+   `APP_ORIGIN=https://aceedu-mvp.theacesmadeit.workers.dev`,
+   `TRUST_PROXY=true`, `SESSION_SECRET`, and R2 settings. Do not set
+   `MIGRATION_DATABASE_URL` on the running service.
+3. Set Cloudflare Worker `API_ORIGIN` to the Render HTTPS origin and deploy
+   `wrangler.json`. This updates the current Worker, so deploy only when ready.
+4. Verify `/api/health` returns PostgreSQL JSON through both origins, then
+   register a new school account in Neon and test login/session persistence.
+5. Complete tenant isolation, core workflow, file access, and concurrency
+   tests before accepting real school data.
 
-1. A least-privilege runtime role, separate migration role, pooled runtime
-   connection, and direct migration connection are securely configured and
-   verified.
-2. Opt-in PostgreSQL/application integration tests pass against the migrated
-   staging branch.
-3. Private object storage is provisioned and signed URL, CORS, expiry,
-   authorization, and deletion tests pass.
-4. Tenant-isolation tests pass using multiple isolated school identities.
-5. Session, authentication, examination, finance, parent portal, registration,
-   and concurrent-request tests pass.
-6. Supabase exports and any authorized staging transfer pass exact count,
-   foreign-key, sequence, and storage-integrity verification.
-7. Provision the selected separate Node API host and route same-origin `/api`
-   requests from Cloudflare to it. The repository contains no Cloudflare
-   deployment configuration, and the supplied public URL currently returns
-   the SPA shell for `/api/health`; verify the staging health check after
-   routing.
-8. Production cutover is explicitly authorized.
+No Supabase source export or record-count validation is required for the
+chosen fresh start. The old account remains untouched and cannot be used to
+sign in to the new Neon database.
