@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { X } from "lucide-react"
 import Brand from "../common/Brand"
 import Button from "../ui/Button"
@@ -16,6 +16,8 @@ const links = [
 export default function Header({ onOpenModal }) {
   // Tracks whether the mobile navigation drawer is open.
   const [menuOpen, setMenuOpen] = useState(false)
+  const menuButtonRef = useRef(null)
+  const closeButtonRef = useRef(null)
 
   // If the viewport grows to desktop size, close the mobile drawer; remove the listener on cleanup.
   useEffect(() => {
@@ -24,8 +26,31 @@ export default function Header({ onOpenModal }) {
     return () => window.removeEventListener("resize", closeOnDesktop)
   }, [])
 
+  // Lock background scroll while the mobile drawer is open and support Escape to close it.
+  useEffect(() => {
+    if (!menuOpen) return undefined
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = "hidden"
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setMenuOpen(false)
+        menuButtonRef.current?.focus({ preventScroll: true })
+      }
+    }
+    document.addEventListener("keydown", handleKeyDown)
+    closeButtonRef.current?.focus({ preventScroll: true })
+    return () => {
+      document.body.style.overflow = previousOverflow
+      document.removeEventListener("keydown", handleKeyDown)
+    }
+  }, [menuOpen])
+
   // Reuse this handler wherever a navigation action should close the drawer.
   const closeMenu = () => setMenuOpen(false)
+  const closeMenuAndReturnFocus = () => {
+    setMenuOpen(false)
+    menuButtonRef.current?.focus({ preventScroll: true })
+  }
 
   return (
     <header className="site-header" id="top">
@@ -37,7 +62,12 @@ export default function Header({ onOpenModal }) {
       >
         <div className="site-nav__mobile-head">
           <Brand />
-          <button type="button" onClick={closeMenu} aria-label="Close menu">
+          <button
+            ref={closeButtonRef}
+            type="button"
+            onClick={closeMenuAndReturnFocus}
+            aria-label="Close menu"
+          >
             <X size={22} aria-hidden="true" />
           </button>
         </div>
@@ -72,7 +102,7 @@ export default function Header({ onOpenModal }) {
         <button
           className="nav-scrim"
           type="button"
-          onClick={closeMenu}
+          onClick={closeMenuAndReturnFocus}
           aria-label="Close menu"
         />
       )}
@@ -81,6 +111,7 @@ export default function Header({ onOpenModal }) {
           Login
         </button>
         <button
+          ref={menuButtonRef}
           className="mobile-menu-button"
           type="button"
           aria-expanded={menuOpen}

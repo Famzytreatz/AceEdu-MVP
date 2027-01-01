@@ -64,10 +64,9 @@ function Features() {
       />
       <div className="features__grid reveal-stagger">
         {features.map(
-          ({ title, description, desktopAsset, mobileAsset, Icon }) => (
+          ({ title, description, desktopAsset, Icon }) => (
             <article className="feature-card reveal" key={title}>
               <picture className="feature-card__asset">
-                <source media="(max-width: 768px)" srcSet={mobileAsset} />
                 <img src={desktopAsset} alt="" aria-hidden="true" />
               </picture>
               <Icon

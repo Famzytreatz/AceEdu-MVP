@@ -82,8 +82,10 @@
   cursor: pointer;
 }
 
-.home-backend-error button:hover {
-  background: rgb(159 29 23 / 8%);
+@media (hover: hover) and (pointer: fine) {
+  .home-backend-error button:hover {
+    background: rgb(159 29 23 / 8%);
+  }
 }
 
 .home-backend-error button:focus-visible {
@@ -578,9 +580,11 @@
   transition: filter 350ms ease;
 }
 
-.hero__preview:hover {
-  filter: drop-shadow(0 1.4rem 2rem rgb(26 111 157 / 12%));
-  animation-play-state: paused;
+@media (hover: hover) and (pointer: fine) {
+  .hero__preview:hover {
+    filter: drop-shadow(0 1.4rem 2rem rgb(26 111 157 / 12%));
+    animation-play-state: paused;
+  }
 }
 
 .hero > .dashboard {
@@ -673,13 +677,15 @@
   transition: opacity 350ms ease;
 }
 
-.feature-card:hover::before,
-.role-card:hover::before,
-.workflow__steps li:hover::before,
-.feature-card:hover::after,
-.role-card:hover::after,
-.workflow__steps li:hover::after {
-  opacity: 1;
+@media (hover: hover) and (pointer: fine) {
+  .feature-card:hover::before,
+  .role-card:hover::before,
+  .workflow__steps li:hover::before,
+  .feature-card:hover::after,
+  .role-card:hover::after,
+  .workflow__steps li:hover::after {
+    opacity: 1;
+  }
 }
 
 .feature-card__asset {
@@ -691,10 +697,12 @@
     background 300ms ease;
 }
 
-.feature-card:hover .feature-card__asset {
-  transform: translateY(-2px) rotate(-5deg) scale(1.05);
-  background: linear-gradient(145deg, #e1f7fb, #ebedff);
-  box-shadow: 0 0.5rem 1rem rgb(30 132 173 / 13%);
+@media (hover: hover) and (pointer: fine) {
+  .feature-card:hover .feature-card__asset {
+    transform: translateY(-2px) rotate(-5deg) scale(1.05);
+    background: linear-gradient(145deg, #e1f7fb, #ebedff);
+    box-shadow: 0 0.5rem 1rem rgb(30 132 173 / 13%);
+  }
 }
 
 .feature-card h3,
@@ -703,10 +711,12 @@
   transition: color 250ms ease;
 }
 
-.feature-card:hover h3,
-.role-card:hover h3,
-.workflow__steps li:hover h3 {
-  color: #167da0;
+@media (hover: hover) and (pointer: fine) {
+  .feature-card:hover h3,
+  .role-card:hover h3,
+  .workflow__steps li:hover h3 {
+    color: #167da0;
+  }
 }
 
 .role-support {
@@ -725,9 +735,11 @@
     background 240ms ease;
 }
 
-.role-card li:hover picture {
-  transform: scale(1.12);
-  background: #e9f8fa;
+@media (hover: hover) and (pointer: fine) {
+  .role-card li:hover picture {
+    transform: scale(1.12);
+    background: #e9f8fa;
+  }
 }
 
 .workflow {
@@ -752,9 +764,11 @@
     box-shadow 300ms ease;
 }
 
-.workflow__steps li:hover .workflow__number {
-  transform: rotate(8deg) scale(1.1);
-  box-shadow: 0 0.7rem 1.3rem rgb(36 149 181 / 20%);
+@media (hover: hover) and (pointer: fine) {
+  .workflow__steps li:hover .workflow__number {
+    transform: rotate(8deg) scale(1.1);
+    box-shadow: 0 0.7rem 1.3rem rgb(36 149 181 / 20%);
+  }
 }
 
 .final-cta {
@@ -813,10 +827,12 @@
   box-shadow: 0 0.7rem 1.8rem rgb(0 194 242 / 20%);
 }
 
-.final-cta .button:hover {
-  box-shadow:
-    0 1rem 2rem rgb(0 194 242 / 30%),
-    0 0 1.5rem rgb(0 194 242 / 14%);
+@media (hover: hover) and (pointer: fine) {
+  .final-cta .button:hover {
+    box-shadow:
+      0 1rem 2rem rgb(0 194 242 / 30%),
+      0 0 1.5rem rgb(0 194 242 / 14%);
+  }
 }
 
 @keyframes landing-float {

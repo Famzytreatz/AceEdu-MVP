@@ -27,7 +27,6 @@ export const features = [
     description: "Keep student profiles, records, and notes in one place.",
     Icon: Users,
     desktopAsset: "/assets/26bf3.svg",
-    mobileAsset: "/assets/a0b22.svg",
   },
   {
     title: "Attendance",
@@ -35,28 +34,24 @@ export const features = [
       "Record attendance and keep daily attendance records organized.",
     Icon: CalendarDays,
     desktopAsset: "/assets/5a2ee.svg",
-    mobileAsset: "/assets/d6db3.svg",
   },
   {
     title: "Teacher Management",
     description: "Assign classes and manage teacher records.",
     Icon: UserCheck,
     desktopAsset: "/assets/99232.svg",
-    mobileAsset: "/assets/6945e.svg",
   },
   {
     title: "Classes",
     description: "Organize classrooms and class groups.",
     Icon: BookOpen,
     desktopAsset: "/assets/4c9c0.svg",
-    mobileAsset: "/assets/74e17.svg",
   },
   {
     title: "Results",
     description: "Record results and keep report cards organized.",
     Icon: ClipboardList,
     desktopAsset: "/assets/cbcf9.svg",
-    mobileAsset: "/assets/285b6.svg",
   },
 ]
 
