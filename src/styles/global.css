@@ -32,26 +32,15 @@
   box-sizing: border-box;
 }
 
-/* Smooth internal navigation scrolling; account for anchor targets below any fixed headers. */
-/* Smooth internal navigation scrolling; account for anchor targets below header. */
+/* Smooth internal navigation scrolling for in-page (#anchor) links. */
 html {
   scroll-behavior: smooth;
 }
 
-/* Prevent anchor headings from being hidden under a fixed/sticky header. */
-:target {
-  scroll-margin-top: 6rem;
-}
-
-/* Prevent anchor headings from being hidden under a potentially fixed/sticky header. */
-:target {
-  scroll-margin-top: 6rem;
-}
-
 /*
- * Scroll margin for in-page navigation links.
- * If a header becomes sticky/fixed in future, increase this value to avoid
- * headings being hidden behind it. We set a generous value now for safety.
+ * scroll-margin-top keeps anchor targets clear of a sticky/fixed header.
+ * The header is not sticky today, so this is a safety margin; increase it
+ * if the header becomes fixed.
  */
 :root {
   --scroll-margin-top: 6.5rem;
@@ -92,132 +81,102 @@ img {
 
 #root {
   min-height: 100dvh;
-  overflow: hidden;
+  /* `clip` prevents horizontal overflow without clipping glows or breaking sticky elements. */
+  overflow-x: clip;
 }
 
 /*
- * Scroll-triggered reveal animations (IntersectionObserver driven).
- * - Use transform and opacity for performance.
- * - Initial state: hidden, slightly translated down/up as appropriate.
- * - When .reveal.is-visible is added, animate to natural position.
- * - Respects prefers-reduced-motion.
+ * Scroll-triggered reveal animations.
+ * - Elements are visible by default, so content still shows if JavaScript fails.
+ * - useScrollReveal adds .reveal-enabled on <html> and .is-visible as each
+ *   element enters the viewport (via IntersectionObserver).
+ * - Only opacity and transform animate (cheap, compositor-friendly properties).
+ * - The reveal is a one-shot CSS animation using `backwards` fill only. Once it
+ *   finishes, the element's normal hover transform transition takes over again,
+ *   so stagger delays never slow down hover feedback on cards.
  */
-.reveal {
+.reveal-enabled .reveal:not(.is-visible) {
   opacity: 0;
   transform: translateY(18px);
-  transition: opacity 600ms ease, transform 600ms ease;
-  will-change: opacity, transform;
-}
-
-/* For elements that already have transitions (cards), extend rather than override */
-.feature-card.reveal,
-.role-card.reveal,
-.workflow__steps li.reveal {
-  transition: opacity 600ms ease, transform 600ms ease,
-    border-color 220ms ease, box-shadow 220ms ease, background-color 220ms ease;
 }
 
 .reveal.is-visible {
-  opacity: 1;
-  transform: translateY(0);
+  animation: reveal-up 600ms cubic-bezier(0.22, 0.61, 0.36, 1) backwards;
 }
 
-/* Staggered reveals for card groups: apply via JS adding delays or CSS nth-child */
-.reveal-stagger > .reveal {
-  transition-delay: 0ms;
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-.reveal-stagger.is-visible > .reveal:nth-child(1) {
-  transition-delay: 80ms;
+/* Parent containers use .reveal-stagger to delay each direct child slightly. */
+.reveal-stagger > .reveal:nth-child(1).is-visible {
+  animation-delay: 0ms;
 }
-.reveal-stagger.is-visible > .reveal:nth-child(2) {
-  transition-delay: 160ms;
+.reveal-stagger > .reveal:nth-child(2).is-visible {
+  animation-delay: 80ms;
 }
-.reveal-stagger.is-visible > .reveal:nth-child(3) {
-  transition-delay: 240ms;
+.reveal-stagger > .reveal:nth-child(3).is-visible {
+  animation-delay: 160ms;
 }
-.reveal-stagger.is-visible > .reveal:nth-child(4) {
-  transition-delay: 320ms;
+.reveal-stagger > .reveal:nth-child(4).is-visible {
+  animation-delay: 240ms;
 }
-.reveal-stagger.is-visible > .reveal:nth-child(5) {
-  transition-delay: 400ms;
+.reveal-stagger > .reveal:nth-child(5).is-visible {
+  animation-delay: 320ms;
 }
-.reveal-stagger.is-visible > .reveal:nth-child(6) {
-  transition-delay: 480ms;
+.reveal-stagger > .reveal:nth-child(6).is-visible {
+  animation-delay: 400ms;
 }
 
-/* Ensure hero remains immediately visible (no reveal animation delay) */
+/* The hero is intentionally never hidden behind a reveal animation. */
 .hero .reveal,
-.hero.reveal {
+.reveal-enabled .hero .reveal:not(.is-visible) {
   opacity: 1;
   transform: none;
-  transition: none;
-  will-change: auto;
+  animation: none;
+}
+
+/* Shorter stagger on small screens so stacked cards do not feel slow. */
+@media (max-width: 768px) {
+  .reveal-stagger > .reveal:nth-child(2).is-visible {
+    animation-delay: 40ms;
+  }
+  .reveal-stagger > .reveal:nth-child(3).is-visible {
+    animation-delay: 80ms;
+  }
+  .reveal-stagger > .reveal:nth-child(4).is-visible {
+    animation-delay: 120ms;
+  }
+  .reveal-stagger > .reveal:nth-child(5).is-visible {
+    animation-delay: 160ms;
+  }
+  .reveal-stagger > .reveal:nth-child(6).is-visible {
+    animation-delay: 200ms;
+  }
 }
 
 /*
- * Accessibility: respect reduced motion preferences.
- * Disable nonessential transforms/animations when requested.
+ * Accessibility: respect reduced-motion preferences.
+ * Stop smooth scrolling and disable reveal motion; content stays visible.
  */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
 
-  .reveal,
-  .reveal-stagger > .reveal {
-    opacity: 1 !important;
-    transform: none !important;
-    transition: none !important;
-    will-change: auto !important;
-  }
-
-  .reveal-stagger.is-visible > .reveal {
-    transition-delay: 0ms !important;
-  }
-}
-
-
-
-/* Subtle scroll reveal animations */
-@media (prefers-reduced-motion: no-preference) {
-  .section-reveal {
-    opacity: 0;
-    transform: translateY(18px);
-    transition: opacity 600ms ease, transform 600ms ease;
-    will-change: opacity, transform;
-  }
-  .section-reveal.is-visible {
+  .reveal-enabled .reveal:not(.is-visible) {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
-  .card-reveal {
-    opacity: 0;
-    transform: translateY(18px);
-    transition: opacity 550ms ease, transform 550ms ease;
-    will-change: opacity, transform;
-  }
-  .card-reveal.is-visible {
-    opacity: 1;
-    transform: translateY(0);
-  }
-  .card-reveal[data-reveal-delay] {
-    transition-delay: var(--reveal-delay, 0ms);
-  }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  .section-reveal,
-  .card-reveal {
-    opacity: 1 !important;
-    transform: none !important;
-    transition: none !important;
-    will-change: auto !important;
-  }
-  .card-reveal[data-reveal-delay] {
-    transition-delay: 0ms !important;
-  }
-  html {
-    scroll-behavior: auto;
+  .reveal.is-visible {
+    animation: none;
   }
 }

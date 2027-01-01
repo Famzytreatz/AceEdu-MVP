@@ -15,7 +15,6 @@ function SectionIntro({ title, description, centered = false }) {
   return (
     <div
       className={`section-intro reveal ${centered ? "section-intro--centered" : ""}`}
-      data-reveal
     >
       <h2>{title}</h2>
       <p>{description}</p>
@@ -30,7 +29,8 @@ function Hero({ onOpenModal }) {
   return (
     <section className="hero" aria-labelledby="hero-title">
       <div className="hero__light-sweep" aria-hidden="true" />
-      <div className="hero__content reveal" data-reveal>
+      {/* Hero content is not given a reveal class so it is visible immediately. */}
+      <div className="hero__content">
         <div>
           <h1 id="hero-title">Smarter School Management</h1>
           <p>
@@ -46,7 +46,7 @@ function Hero({ onOpenModal }) {
           </Button>
         </div>
       </div>
-      <div className="hero__preview reveal" data-reveal data-reveal-delay="1">
+      <div className="hero__preview">
         <DashboardPreview />
       </div>
     </section>
@@ -65,7 +65,7 @@ function Features() {
       <div className="features__grid reveal-stagger">
         {features.map(
           ({ title, description, desktopAsset, mobileAsset, Icon }) => (
-            <article className="feature-card reveal" key={title} data-reveal>
+            <article className="feature-card reveal" key={title}>
               <picture className="feature-card__asset">
                 <source media="(max-width: 768px)" srcSet={mobileAsset} />
                 <img src={desktopAsset} alt="" aria-hidden="true" />
@@ -97,7 +97,7 @@ function RoleSupport() {
       />
       <div className="role-support__grid reveal-stagger">
         {roles.map((role) => (
-          <article className="role-card reveal" key={role.title} data-reveal>
+          <article className="role-card reveal" key={role.title}>
             <div>
               <h3>{role.title}</h3>
               <p>
@@ -140,7 +140,7 @@ function HowItWorks() {
       />
       <ol className="workflow__steps reveal-stagger">
         {steps.map((step, index) => (
-          <li key={step.title} className="reveal" data-reveal>
+          <li key={step.title} className="reveal">
             <span className="workflow__number">{index + 1}</span>
             <div>
               <h3>{step.title}</h3>
@@ -174,25 +174,25 @@ export default function HomePage({ onRegister, onLogin, backendError }) {
       <Header onOpenModal={setModalMode} />
       <main>
         <Hero onOpenModal={setModalMode} />
-        <section className="school-overview">
+        <section className="school-overview reveal-stagger">
           <SectionIntro
             centered
             title="Your School, at a glance"
             description="A clean overview for administrators to review student records, attendance, teachers, classes, and results."
           />
-          <div className="reveal" data-reveal data-reveal-delay="1">
+          <div className="reveal">
             <DashboardPreview detailed />
           </div>
         </section>
         <Features />
         <RoleSupport />
         <HowItWorks />
-        <section className="final-cta">
-          <div className="reveal" data-reveal>
+        <section className="final-cta reveal-stagger">
+          <div className="reveal">
             <h2>Ready to transform your school?</h2>
             <p>Bring your school records, classes and daily tasks together.</p>
           </div>
-          <div className="reveal" data-reveal data-reveal-delay="1">
+          <div className="reveal">
             <Button variant="cyan" onClick={() => setModalMode("started")}>
               Get Started
             </Button>

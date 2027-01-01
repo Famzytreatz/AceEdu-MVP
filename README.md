@@ -2,34 +2,31 @@
 
 ## Run the application
 
-AceEdu uses a Vite React client and an Express API backed by Supabase. Copy
-`.env.example` to `.env`, set a unique `SESSION_SECRET` of at least 32 bytes,
-set `SUPABASE_URL` to your project URL, and set
-`SUPABASE_SERVICE_ROLE_KEY` to the server-side service-role key from your
-Supabase project settings. Never expose this key in the browser or commit it.
-Apply the required AceEdu migrations in timestamp order in the Supabase SQL
-Editor:
+AceEdu uses a Vite React client and an Express API backed by PostgreSQL (Neon),
+with S3-compatible object storage for uploaded files.
 
-1. `supabase/migrations/20261021000000_initial_schema.sql`
-2. `supabase/migrations/20261021130000_enrollment_profiles.sql`
-3. `supabase/migrations/20261023153000_school_dashboard_analytics.sql`
-4. `supabase/migrations/20261023160000_mvp_premium_entitlements.sql`
-5. `supabase/migrations/20261024180000_school_spaces.sql`
-6. `supabase/migrations/20261027190000_school_public_ids.sql`
-7. `supabase/migrations/20261027210000_platform_premium_school_list.sql`
-8. `supabase/migrations/20261027220000_premium_academic_operations.sql`
-9. `supabase/migrations/20261028110000_premium_operations_workflows.sql`
-10. `supabase/migrations/20261028130000_school_short_slugs.sql`
-11. `supabase/migrations/20261028150000_school_classroom_and_exams.sql`
-12. `supabase/migrations/20261030120000_school_class_subject_choices.sql`
+1. Copy `.env.example` to `.env`.
+2. Set a unique `SESSION_SECRET` of at least 32 bytes. On PowerShell you can
+   generate one with
+   `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`.
+3. Set `DATABASE_URL` to your pooled Neon connection string and
+   `MIGRATION_DATABASE_URL` to the direct (non-pooled) Neon connection string.
+4. Set the `OBJECT_STORAGE_*` variables to your S3-compatible bucket
+   (required when `NODE_ENV=production`).
+5. Run `npm install` (or `npm ci` from the lockfile) and `npm run dev`.
 
-`supabase/migrations/20261021120000_eis_legacy_schema.sql` is additionally
-required only for the separate EIS legacy portals. Then run `npm install` and
-`npm run dev`. The client
-runs on port 8443 by default and proxies `/api` requests to the API on port
-3001. The development proxy targets `127.0.0.2` because VS Code may reserve
-`127.0.0.1:3001` for port forwarding and respond with HTTP 426 instead of
-reaching the local API. Set `API_PROXY_TARGET` only if your API runs at a
+Apply the PostgreSQL migrations to Neon from `neon/migrations/` with
+`npm run neon:migrate` before using database-backed features; see
+`neon/README.md` for prerequisites. `supabase/migrations/` keeps the audited
+pre-Neon SQL migrations as reference only and is used as the source for
+`npm run neon:generate-migrations`. `npm run neon:migrate-data` copies records
+from a source database into an empty Neon target and requires an explicit
+confirmation.
+
+The client runs on port 8443 by default and proxies `/api` requests to the API
+on port 3001. The development proxy targets `127.0.0.2` because VS Code may
+reserve `127.0.0.1:3001` for port forwarding and respond with HTTP 426 instead
+of reaching the local API. Set `API_PROXY_TARGET` only if your API runs at a
 different address.
 
 School setup supports Primary, Secondary, and Combined school types. Class
@@ -40,10 +37,9 @@ teachers' portal password changes remain school-scoped. Apply the class and
 subject choices migration before using these features.
 
 On PowerShell, you can copy the example environment with
-`Copy-Item .env.example .env` and generate a local secret with
-`node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`.
-Development shows the client even if the API cannot start yet; account
-registration and sign-in require a configured Supabase project and schema.
+`Copy-Item .env.example .env`. Development shows the client even if the API
+cannot start yet; account registration and sign-in require a running API,
+`DATABASE_URL`, and the Neon migrations applied.
 
 ## Deploy one shared app on Render
 
@@ -58,8 +54,12 @@ in production. To deploy both in one Render Web Service:
    - `NODE_ENV` = `production`
    - `APP_ORIGIN` = the exact HTTPS URL Render assigns to the service
    - `SESSION_SECRET` = a newly generated random value of at least 32 bytes
-   - `SUPABASE_URL` = your Supabase project URL
-   - `SUPABASE_SERVICE_ROLE_KEY` = the Supabase server-side service-role key
+   - `DATABASE_URL` = your pooled Neon PostgreSQL connection string
+   - `MIGRATION_DATABASE_URL` = your direct Neon PostgreSQL connection string
+   - `OBJECT_STORAGE_ENDPOINT`, `OBJECT_STORAGE_REGION`,
+     `OBJECT_STORAGE_ACCESS_KEY_ID`, `OBJECT_STORAGE_SECRET_ACCESS_KEY`,
+     `OBJECT_STORAGE_BUCKET`, and `OBJECT_STORAGE_FORCE_PATH_STYLE` for the
+     private S3-compatible bucket
    - `TRUST_PROXY` = `true`
 4. Save the variables and deploy. Render supplies `PORT` automatically; do not
    set it yourself. If you need the Render URL before setting `APP_ORIGIN`, let
@@ -68,11 +68,10 @@ in production. To deploy both in one Render Web Service:
 5. Check `https://your-service.onrender.com/api/health`, then share the service
    URL with collaborators so they can test the full app.
 
-Before deploying, apply the required Supabase migrations described above. Use
-test data while collaborators are testing. Never put the service-role key in
-GitHub, frontend code, or a shared chat; if a real key was committed, rotate it
-in Supabase. Configure Supabase backups, access controls, and monitoring for
-production data.
+Before deploying, apply the required Neon migrations as described above. Use
+test data while collaborators are testing. Never commit database URLs, object
+storage keys, or `SESSION_SECRET`; rotate any credential that has been exposed.
+Configure backups, access controls, and monitoring for production data.
 
 ## School accounts and data isolation
 
@@ -81,10 +80,10 @@ existing registration form and signs in the new administrator. Administrator
 passwords are stored as bcrypt hashes. The school ID is taken from the
 server-side authenticated session; admin API requests do not accept a
 client-selected school ID. Every registry query and mutation is scoped to
-that session's school. Supabase constraints and indexes enforce unique admin
-email and school-scoped registry pagination and access PINs. API access uses
-the service-role key on the server; row-level security is enabled on the
-tables to block direct anonymous/authenticated access. `/api/admin/users` returns
+that session's school. PostgreSQL constraints and indexes enforce unique admin
+email and school-scoped registry pagination and access PINs. Database access is
+server-only through `DATABASE_URL`; the browser never receives database
+credentials. `/api/admin/users` returns
 pages of up to 50 entries, and the registry CSV is streamed instead of
 buffered as one large response.
 Enrollment profile passwords are stored only as bcrypt hashes; passport images
@@ -127,9 +126,10 @@ domain and hosting setup.
 The branded school entry serves the school administrator sign-in. Student and
 teacher members use the shared Premium portal sign-in described below.
 
-The SQL migration creates the Supabase schema; it does not copy records from
-an existing MongoDB database. Export and import any existing school or
-enrollment data before removing the old MongoDB instance.
+The Neon migrations create the PostgreSQL schema; they do not copy records
+from an existing database. Use `npm run neon:migrate-data` (or another export
+and import process) to move existing school and enrollment data before
+retiring the old database.
 
 Run `npm run test:server` for server-side validation, school slug, and database
 ID tests. The Premium operations migration adds transactional attendance and
@@ -177,17 +177,16 @@ and other features without an equivalent AceEdu workflow remain unavailable.
 Exam answers are saved to the active school-scoped attempt as the student works
 and restored when they resume the exam.
 
-The classroom and exam APIs additionally depend on
-`20261028150000_school_classroom_and_exams.sql`, which creates school-scoped
-content, exams, attempts, scoring functions, and a private attachments bucket.
-The existing portals depend on
-`20261027220000_premium_academic_operations.sql` and
-`20261028110000_premium_operations_workflows.sql` being applied successfully
-for their existing academic functions. The repository cannot confirm whether
-these migrations are applied to a hosted database. Applying migrations is an
-explicit deployment step.
+The classroom and exam APIs additionally depend on the
+`school_classroom_and_exams` Neon migration, which creates school-scoped
+content, exams, attempts, and scoring functions (file uploads use private
+object storage). The existing portals depend on the
+`premium_academic_operations` and `premium_operations_workflows` migrations
+being applied successfully for their existing academic functions. The
+repository cannot confirm whether these migrations are applied to a hosted
+database; applying migrations is an explicit deployment step.
 
-The optional `supabase/migrations/20261021120000_eis_legacy_schema.sql` is for
-running the standalone EIS copy only; AceEdu does not use its legacy user,
-message, content, exam, or attempt tables. Their setup and legacy-data import
-notes are in `EIS-WEBSITE - Copy/README.md`.
+The optional `eis_legacy_schema` migration is for running the standalone EIS
+copy only; AceEdu does not use its legacy user, message, content, exam, or
+attempt tables. Their setup and legacy-data import notes are in
+`EIS-WEBSITE - Copy/README.md`.
