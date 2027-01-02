@@ -1,5 +1,27 @@
 # AceEdu — Product Requirements
 
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+## Positioning
+
+A multi-tenant school-management workspace built around the daily operating rhythm of Nigerian schools: school-scoped student, teacher, class, attendance, and results records in one workspace instead of disconnected paper registers and spreadsheets.
+
+## Operating Context
+
+School owners, administrators, and teachers work in web browsers on desktop and mobile. Each registered school gets an isolated workspace with its own administrators, staff, students, classes, and academic records. Typical daily work includes registry entry, marking attendance registers, organizing class groups, recording assessment scores, publishing results, and sharing school-specific access details for student, teacher, and parent portals. Platform operators manage school accounts separately from school workspaces.
+
+## Evidence on Hand
+
+- Illustrative landing-page data lives in `src/data/siteContent.js`; previews are clearly labeled sample data, not live school records.
+- Product requirements and design rules live in `Product.md` and `Design.md`.
+- Database migrations live in `neon/` and `supabase/migrations/`; operational notes are in `docs/`.
+- Legacy EIS portal reference files live under `public/eis-portals/`.
+- No real testimonials, customer logos, pricing claims, or performance benchmarks are documented; do not fabricate them.
+
 ## 1. Product Overview
 
 AceEdu is a multi-tenant school management SaaS platform designed to simplify academic and administrative operations through one centralized digital workspace.
@@ -154,7 +176,7 @@ AceEdu should feel:
 - Approachable.
 - Easy to learn.
 
-## 11. Product Principles
+## Product Principles
 
 - Clarity over decoration.
 - Simplicity over unnecessary complexity.
@@ -201,3 +223,7 @@ Potential future modules may include:
 - Advanced analytics.
 
 These are future possibilities, not approved MVP requirements.
+
+## Accessibility & Inclusion
+
+The interface should maintain readable contrast, visible keyboard focus, semantic HTML, labeled form controls, accessible names for icon buttons, keyboard-operable dialogs and navigation, status communication that does not rely on color alone, and support for `prefers-reduced-motion`.

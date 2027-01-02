@@ -2607,10 +2607,10 @@ export default function SchoolPortalPage({
                 </p>
                 <h2>
                   {loginRole === "teacher"
-                    ? "Welcome back, teacher"
+                    ? "Open your staff workspace"
                     : loginRole === "parent"
-                      ? "Welcome back"
-                      : "Welcome back"}
+                      ? "Follow your child's school day"
+                      : "Continue to your learning"}
                 </h2>
                 <p className="school-portal__login-description">
                   Sign in to <strong>{school.schoolName}</strong>

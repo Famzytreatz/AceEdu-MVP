@@ -1,18 +1,22 @@
-/* Illustrative product preview used on the landing page. Sample data only. */
+/* Dark illustrative product preview used on the landing page. Sample data only. */
 .dashboard {
-  --dashboard-ink: #15253d;
-  --dashboard-muted: #5f6f84;
-  --dashboard-border: #e2e8f0;
-  --dashboard-soft: #f5f8ff;
+  --dashboard-ink: #eef5ff;
+  --dashboard-muted: #8da2c0;
+  --dashboard-border: rgba(168, 198, 240, 0.12);
+  --dashboard-soft: rgba(255, 255, 255, 0.035);
+  --dashboard-panel: rgba(255, 255, 255, 0.022);
+  --dashboard-accent: #52d8ee;
+  --dashboard-positive: #62e0b5;
   position: relative;
   overflow: hidden;
   min-width: 0;
-  border: 1px solid var(--dashboard-border);
-  border-radius: 1rem;
-  background: var(--color-white);
+  border: 1px solid rgba(168, 198, 240, 0.16);
+  border-radius: clamp(1rem, 2vw, 1.5rem);
+  background: #0a1221;
   box-shadow:
-    0 1.25rem 3rem rgba(11, 45, 107, 0.1),
-    0 0.125rem 0.5rem rgba(11, 45, 107, 0.05);
+    0 2.5rem 5rem rgba(0, 0, 0, 0.5),
+    0 0.5rem 1.5rem rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
   color: var(--dashboard-ink);
 }
 
@@ -23,8 +27,8 @@
   justify-content: space-between;
   gap: 0.75rem;
   border-bottom: 1px solid var(--dashboard-border);
-  padding: 0.75rem 1rem;
-  background: var(--color-white);
+  padding: 0.75rem 1.1rem;
+  background: #080f1c;
 }
 
 .dashboard__brand {
@@ -40,9 +44,9 @@
   width: 2.25rem;
   height: 2.25rem;
   place-items: center;
-  border-radius: 0.5rem;
-  background: var(--color-navy);
-  color: var(--color-white);
+  border-radius: 0.6rem;
+  background: linear-gradient(145deg, rgba(57, 125, 255, 0.48), rgba(0, 194, 242, 0.22));
+  color: #d9f6ff;
 }
 
 .dashboard__brand h3 {
@@ -77,7 +81,7 @@
   border-radius: var(--radius-pill);
   padding: 0.2rem 0.625rem;
   background: var(--dashboard-soft);
-  color: var(--dashboard-muted);
+  color: #9fb4d1;
   font-size: 0.6875rem;
   font-weight: 600;
   line-height: 1;
@@ -88,7 +92,7 @@
   width: 0.375rem;
   height: 0.375rem;
   border-radius: 50%;
-  background: #16845b;
+  background: var(--dashboard-positive);
 }
 
 .dashboard__workspace {
@@ -103,8 +107,8 @@
   align-items: center;
   gap: 0.5rem;
   border-right: 1px solid var(--dashboard-border);
-  padding: 0.875rem 0;
-  background: var(--dashboard-soft);
+  padding: 1rem 0;
+  background: #080f1c;
 }
 
 .dashboard__rail-item {
@@ -112,20 +116,20 @@
   width: 2.25rem;
   height: 2.25rem;
   place-items: center;
-  border-radius: 0.5rem;
-  color: #64748b;
+  border-radius: 0.6rem;
+  color: #7188a8;
 }
 
 .dashboard__rail-item.is-active {
-  background: var(--color-navy);
-  color: var(--color-white);
+  background: rgba(0, 194, 242, 0.14);
+  color: #6fe3ff;
 }
 
 .dashboard__main {
   display: grid;
   min-width: 0;
   gap: 0.875rem;
-  padding: 1rem;
+  padding: clamp(0.875rem, 2vw, 1.35rem);
 }
 
 .dashboard__intro {
@@ -137,7 +141,7 @@
 
 .dashboard__eyebrow {
   margin: 0;
-  color: var(--color-accent-ink);
+  color: #7de3ff;
   font-size: 0.625rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -145,10 +149,11 @@
 }
 
 .dashboard__intro h4 {
-  margin: 0.125rem 0 0;
+  margin: 0.2rem 0 0;
   color: var(--dashboard-ink);
-  font-size: 1.0625rem;
+  font-size: clamp(1rem, 1.6vw, 1.2rem);
   font-weight: 700;
+  letter-spacing: -0.02em;
   line-height: 1.3;
 }
 
@@ -158,9 +163,10 @@
   align-items: center;
   gap: 0.25rem;
   border: 1px solid var(--dashboard-border);
-  border-radius: 0.5rem;
-  padding: 0.3rem 0.5rem;
-  color: var(--dashboard-muted);
+  border-radius: 0.55rem;
+  padding: 0.3rem 0.55rem;
+  background: var(--dashboard-soft);
+  color: #a9bcd7;
   font-size: 0.6875rem;
   font-weight: 600;
 }
@@ -174,9 +180,9 @@
 .dashboard__metric {
   min-width: 0;
   border: 1px solid var(--dashboard-border);
-  border-radius: 0.75rem;
-  padding: 0.7rem 0.75rem;
-  background: var(--color-white);
+  border-radius: 0.85rem;
+  padding: 0.75rem 0.8rem;
+  background: var(--dashboard-panel);
 }
 
 .dashboard__metric-heading {
@@ -191,16 +197,16 @@
   width: 1.625rem;
   height: 1.625rem;
   place-items: center;
-  border-radius: 0.45rem;
-  background: var(--dashboard-soft);
-  color: var(--color-navy);
+  border-radius: 0.5rem;
+  background: rgba(0, 194, 242, 0.11);
+  color: #7de3ff;
 }
 
 .dashboard__metric-trend {
   display: inline-flex;
   align-items: center;
   gap: 0.125rem;
-  color: #16845b;
+  color: var(--dashboard-positive);
   font-size: 0.625rem;
   font-weight: 600;
   white-space: nowrap;
@@ -208,13 +214,13 @@
 
 .dashboard__metric strong {
   display: block;
-  margin-top: 0.5rem;
+  margin-top: 0.55rem;
   color: var(--dashboard-ink);
   font-size: 1.375rem;
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
 }
 
 .dashboard__metric p {
@@ -235,9 +241,9 @@
 .dashboard__activity {
   min-width: 0;
   border: 1px solid var(--dashboard-border);
-  border-radius: 0.75rem;
-  padding: 0.75rem;
-  background: var(--color-white);
+  border-radius: 0.85rem;
+  padding: 0.8rem;
+  background: var(--dashboard-panel);
 }
 
 .dashboard__section-heading {
@@ -264,7 +270,7 @@
 
 .dashboard__section-heading > svg {
   flex: 0 0 auto;
-  color: var(--dashboard-muted);
+  color: #7de3ff;
 }
 
 .dashboard__chart-key {
@@ -282,7 +288,7 @@
   width: 0.45rem;
   height: 0.45rem;
   border-radius: 50%;
-  background: var(--color-navy);
+  background: var(--dashboard-accent);
 }
 
 .dashboard__chart {
@@ -299,7 +305,7 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  color: var(--dashboard-muted);
+  color: #677c9b;
   font-size: 0.5rem;
   line-height: 1;
 }
@@ -313,7 +319,7 @@
 
 .dashboard__chart-line {
   fill: none;
-  stroke: var(--color-navy);
+  stroke: var(--dashboard-accent);
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 2.2;
@@ -326,8 +332,8 @@
 }
 
 .dashboard__chart-point {
-  fill: var(--color-white);
-  stroke: var(--color-navy);
+  fill: #0a1221;
+  stroke: var(--dashboard-accent);
   stroke-width: 2;
   vector-effect: non-scaling-stroke;
 }
@@ -336,7 +342,7 @@
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   margin-top: 0.375rem;
-  color: var(--dashboard-muted);
+  color: #677c9b;
   font-size: 0.5rem;
   text-align: center;
 }
@@ -358,7 +364,7 @@
   height: 6.25rem;
   place-items: center;
   border-radius: 50%;
-  background: conic-gradient(var(--color-navy) 0 96%, #e2e8f0 96% 100%);
+  background: conic-gradient(var(--dashboard-accent) 0 96%, rgba(168, 198, 240, 0.14) 96% 100%);
 }
 
 .dashboard__attendance-ring > div {
@@ -368,13 +374,14 @@
   place-items: center;
   align-content: center;
   border-radius: 50%;
-  background: var(--color-white);
+  background: #0d1728;
   text-align: center;
 }
 
 .dashboard__attendance-ring strong {
   color: var(--dashboard-ink);
   font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
   font-weight: 700;
   line-height: 1.1;
 }
@@ -389,14 +396,14 @@
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  color: #16845b;
+  color: var(--dashboard-positive);
   font-size: 0.6875rem;
   font-weight: 600;
 }
 
 .dashboard__activity {
   display: grid;
-  gap: 0.625rem;
+  gap: 0.65rem;
 }
 
 .dashboard__activity-link {
@@ -404,7 +411,7 @@
   flex: 0 0 auto;
   align-items: center;
   gap: 0.2rem;
-  color: var(--color-accent-ink);
+  color: #7de3ff;
   font-size: 0.6875rem;
   font-weight: 600;
 }
@@ -417,9 +424,9 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 0;
-  border-top: 1px solid var(--dashboard-border);
+  gap: 0.55rem;
+  border-top: 1px solid rgba(168, 198, 240, 0.09);
+  padding: 0.55rem 0;
 }
 
 .dashboard__activity-item:first-child {
@@ -436,21 +443,26 @@
   width: 1.625rem;
   height: 1.625rem;
   place-items: center;
-  border-radius: 0.45rem;
-  background: var(--dashboard-soft);
-  color: var(--color-navy);
+  border-radius: 0.5rem;
+  background: rgba(0, 194, 242, 0.11);
+  color: #7de3ff;
+}
+
+.dashboard__activity-icon--1 {
+  background: rgba(57, 125, 255, 0.14);
+  color: #93b7ff;
 }
 
 .dashboard__activity-item p {
   margin: 0;
-  overflow-wrap: anywhere;
-  color: var(--dashboard-ink);
+  color: #dbe7f8;
   font-size: 0.75rem;
   line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 .dashboard__activity-time {
-  color: var(--dashboard-muted);
+  color: #7f94b2;
   font-size: 0.625rem;
   white-space: nowrap;
 }

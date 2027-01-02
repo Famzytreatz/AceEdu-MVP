@@ -524,19 +524,6 @@
   box-shadow: 0 5px 16px rgba(27, 45, 80, .045);
 }
 
-.school-curriculum__class-tile::before {
-  position: absolute;
-  inset: 0 0 auto;
-  height: 3px;
-  background: linear-gradient(90deg, #1749b8, #22b8c5);
-  content: "";
-  opacity: .48;
-  transition: opacity 180ms ease;
-}
-
-.school-curriculum__class-tile:hover::before,
-.school-curriculum__class-tile.is-selected::before { opacity: 1; }
-
 .school-curriculum__class-tile:hover,
 .school-curriculum__class-tile:focus-visible { transform: translateY(-3px); }
 

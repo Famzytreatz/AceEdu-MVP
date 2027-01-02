@@ -83,7 +83,7 @@
 .modal h2 {
   margin: 0 0 var(--space-3);
   color: var(--color-navy);
-  font-family: var(--font-sans); font-weight: 700;
+  font-family: var(--font-heading); font-weight: 700;
   font-size: clamp(1.5rem, 3vw, 1.875rem);
   line-height: 1.2;
 }
@@ -342,7 +342,7 @@
 .modal__section-title {
   margin-bottom: -0.5rem;
   color: var(--color-navy);
-  font-family: var(--font-sans); font-weight: 600;
+  font-family: var(--font-heading); font-weight: 600;
   font-size: 0.9375rem;
 }
 
@@ -389,7 +389,7 @@
 .modal__review h3 {
   margin: 0.25rem 0 0.125rem;
   color: var(--color-navy);
-  font-family: var(--font-sans); font-weight: 600;
+  font-family: var(--font-heading); font-weight: 600;
   font-size: 0.9375rem;
 }
 

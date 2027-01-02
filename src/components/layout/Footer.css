@@ -1,11 +1,18 @@
-/* Footer layout and spacing; child sections define the link and legal rows. */
+/* Compact dark footer with an oversized outlined wordmark. */
 .site-footer {
+  position: relative;
   display: grid;
-  gap: var(--space-10);
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-  padding: 3.5rem clamp(2rem, 5.5vw, 5rem);
-  background: var(--color-midnight);
-  color: #cbd5e1;
+  gap: clamp(2rem, 4vw, 3rem);
+  overflow: hidden;
+  border-top: 1px solid rgba(190, 216, 255, 0.12);
+  padding: clamp(2.75rem, 5vw, 4rem) clamp(1.25rem, 5vw, 5rem) 1.75rem;
+  background: #040911;
+  color: #b7c7df;
+}
+
+.site-footer > * {
+  width: min(100%, 80rem);
+  margin-inline: auto;
 }
 
 .site-footer__top {
@@ -18,7 +25,7 @@
 .site-footer__brand {
   display: grid;
   max-width: 23rem;
-  gap: var(--space-5);
+  gap: var(--space-4);
 }
 
 .site-footer__brand p,
@@ -27,34 +34,35 @@
 }
 
 .site-footer__brand p {
-  color: #cbd5e1;
+  color: #9fb0c9;
   font-size: 0.9375rem;
-  line-height: 1.6;
+  line-height: 1.65;
 }
 
 .site-footer__links {
   display: flex;
-  gap: 4rem;
+  gap: clamp(2.5rem, 6vw, 4.5rem);
 }
 
 .site-footer__links > div {
   display: grid;
   justify-items: start;
-  gap: var(--space-3);
+  gap: var(--space-2);
 }
 
 .site-footer h3 {
-  margin: 0;
-  color: var(--color-white);
-  font-size: 0.9375rem;
+  margin: 0 0 0.35rem;
+  color: #ffffff;
+  font-size: 0.8125rem;
   font-weight: 600;
+  letter-spacing: 0.02em;
 }
 
 .site-footer a,
 .site-footer__link-button {
-  color: #cbd5e1;
+  color: #9fb0c9;
   font-family: var(--font-sans);
-  font-size: 0.9375rem;
+  font-size: 0.9rem;
   text-decoration: none;
   transition: color 150ms ease;
 }
@@ -69,19 +77,36 @@
 @media (hover: hover) and (pointer: fine) {
   .site-footer a:hover,
   .site-footer__link-button:hover {
-    color: var(--color-white);
-    text-decoration: underline;
-    text-underline-offset: 4px;
+    color: #ffffff;
   }
+}
+
+/* Decorative wordmark reads as a watermark, hidden from assistive tech. */
+.site-footer__wordmark {
+  overflow: hidden;
+  color: transparent;
+  font-family: var(--font-heading);
+  font-size: clamp(4.5rem, 17vw, 13rem);
+  font-weight: 800;
+  letter-spacing: -0.07em;
+  line-height: 0.78;
+  text-align: center;
+  user-select: none;
+  white-space: nowrap;
+  -webkit-text-stroke: 1.5px rgba(160, 195, 240, 0.3);
+}
+
+.site-footer__wordmark span {
+  -webkit-text-stroke-color: rgba(0, 194, 242, 0.45);
 }
 
 .site-footer__legal {
   display: flex;
   justify-content: space-between;
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
-  padding-top: var(--space-6);
-  color: #94a3b8;
-  font-size: 0.875rem;
+  border-top: 1px solid rgba(190, 216, 255, 0.1);
+  padding-top: var(--space-5);
+  color: #7f92ad;
+  font-size: 0.8125rem;
 }
 
 .site-footer__legal div {
@@ -90,26 +115,27 @@
 }
 
 .site-footer .brand {
-  color: var(--color-white);
+  color: #ffffff;
 }
 
 .site-footer .brand__mark {
-  background: #163f80;
+  border: 1px solid rgba(125, 227, 255, 0.28);
+  background: linear-gradient(145deg, rgba(57, 125, 255, 0.5), rgba(0, 194, 242, 0.22));
 }
 
 @media (max-width: 768px) {
   .site-footer {
-    gap: var(--space-8);
-    padding: var(--space-10) var(--space-6);
+    gap: var(--space-7, 1.75rem);
+    padding: 2.5rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom, 0px));
   }
 
   .site-footer__top {
     flex-direction: column;
-    gap: var(--space-8);
+    gap: var(--space-7, 1.75rem);
   }
 
   .site-footer__brand {
-    gap: var(--space-4);
+    gap: var(--space-3);
   }
 
   .site-footer__links {
@@ -132,7 +158,7 @@
 
   .site-footer__legal {
     flex-direction: column;
-    gap: var(--space-3);
+    gap: var(--space-2);
     font-size: 0.8125rem;
   }
 }

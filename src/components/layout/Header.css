@@ -1,34 +1,65 @@
-/* Main header positions the brand and navigation controls in one row. */
+/* Floating glass pill header used by the landing page. */
 .site-header {
   position: sticky;
-  top: 0;
   z-index: 20;
+  top: 0.75rem;
   display: flex;
-  min-height: 4.75rem;
+  width: min(calc(100% - 2rem), 76rem);
+  min-height: 3.9rem;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid var(--color-border);
-  padding: var(--space-4) clamp(2rem, 5.5vw, 5rem);
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(10px);
+  gap: 1rem;
+  margin: 0.75rem auto 0;
+  border: 1px solid rgba(190, 216, 255, 0.14);
+  border-radius: 999px;
+  padding: 0.45rem 0.55rem 0.45rem 1.1rem;
+  background: rgba(8, 16, 30, 0.72);
+  box-shadow:
+    0 0.9rem 2.4rem rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+}
+
+.site-header .brand {
+  flex: 0 0 auto;
+  color: #f4f8ff;
+}
+
+.site-header .brand__mark {
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid rgba(125, 227, 255, 0.28);
+  background: linear-gradient(145deg, rgba(57, 125, 255, 0.5), rgba(0, 194, 242, 0.22));
+}
+
+.site-header .brand__mark img {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+.site-header .brand__name {
+  font-size: 1.3rem;
+  letter-spacing: -0.02em;
 }
 
 /* Navigation links are laid out for the desktop header; mobile rules adapt this menu. */
 .site-nav {
   display: flex;
   align-items: center;
-  gap: clamp(1.5rem, 2.8vw, 2.25rem);
+  gap: clamp(0.9rem, 2.2vw, 1.75rem);
 }
 
 .site-nav > a,
 .site-nav__link {
   position: relative;
-  padding-block: 0.4rem;
+  padding-block: 0.45rem;
+  padding-inline: 0;
   border: 0;
   background: transparent;
-  color: var(--color-slate);
+  color: #b8c8e0;
   font-family: var(--font-sans);
-  font-size: 0.9375rem;
+  font-size: 0.9rem;
   font-weight: 500;
   line-height: 1.5;
   text-decoration: none;
@@ -40,10 +71,11 @@
 .site-nav__link::after {
   position: absolute;
   right: 0;
-  bottom: 0;
+  bottom: 0.1rem;
   left: 0;
   height: 2px;
-  background: var(--color-navy);
+  border-radius: 999px;
+  background: var(--color-cyan);
   content: "";
   transform: scaleX(0);
   transform-origin: left;
@@ -53,7 +85,7 @@
 @media (hover: hover) and (pointer: fine) {
   .site-nav > a:hover,
   .site-nav__link:hover {
-    color: var(--color-navy);
+    color: #ffffff;
   }
 }
 
@@ -64,6 +96,34 @@
   transform: scaleX(1);
 }
 
+/* Keep header actions compact pills regardless of the landing page button base. */
+.site-header .site-nav .button {
+  min-height: 2.65rem;
+  border-radius: 999px;
+  padding: 0.5rem 1.05rem;
+  font-size: 0.875rem;
+  box-shadow: none;
+}
+
+.site-header .site-nav .site-nav__login {
+  margin-left: 0.25rem;
+  border-color: rgba(190, 216, 255, 0.16);
+  background: rgba(255, 255, 255, 0.045);
+  color: #dbe7f8;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .site-header .site-nav .button:hover {
+    box-shadow: none;
+  }
+
+  .site-header .site-nav .site-nav__login:hover {
+    border-color: rgba(190, 216, 255, 0.28);
+    background: rgba(255, 255, 255, 0.09);
+    color: #ffffff;
+  }
+}
+
 .site-nav__mobile-head,
 .mobile-access,
 .nav-scrim {
@@ -71,7 +131,7 @@
 }
 
 .site-nav__mobile-head {
-  color: var(--color-navy);
+  color: #f4f8ff;
 }
 
 .mobile-menu-button,
@@ -84,16 +144,27 @@
 }
 
 /* Mobile navigation rules switch the links into a drawer layout. */
+@media (max-width: 900px) {
+  .site-nav {
+    gap: 1rem;
+  }
+}
+
 @media (max-width: 768px) {
   .site-header {
-    min-height: calc(4.25rem + env(safe-area-inset-top, 0px));
-    padding: env(safe-area-inset-top, 0px) var(--space-5) 0;
+    min-height: 3.5rem;
+    margin-top: calc(0.65rem + env(safe-area-inset-top, 0px));
+    padding: 0.4rem 0.45rem 0.4rem 0.9rem;
+  }
+
+  .site-header .site-nav .site-nav__login {
+    display: none;
   }
 
   .mobile-access {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: 0.35rem;
   }
 
   .mobile-access > button:first-child {
@@ -103,9 +174,10 @@
     align-items: center;
     justify-content: center;
     border: 0;
-    padding: 0 var(--space-2);
+    border-radius: 999px;
+    padding: 0 0.5rem;
     background: transparent;
-    color: var(--color-navy);
+    color: #e6effc;
     font-size: 0.875rem;
     font-weight: 600;
     cursor: pointer;
@@ -117,16 +189,16 @@
     width: 2.75rem;
     height: 2.75rem;
     place-items: center;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
-    background: var(--color-white);
+    border: 1px solid rgba(190, 216, 255, 0.18);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.9);
     color: var(--color-navy);
     cursor: pointer;
   }
 
   .mobile-menu-button img {
-    width: 1.375rem;
-    height: 1.375rem;
+    width: 1.25rem;
+    height: 1.25rem;
   }
 
   .site-nav {
@@ -145,9 +217,10 @@
     overscroll-behavior: contain;
     padding: calc(var(--space-6) + env(safe-area-inset-top, 0px))
       var(--space-6) calc(var(--space-6) + env(safe-area-inset-bottom, 0px));
-    border-left: 1px solid var(--color-border);
-    background: var(--color-white);
-    box-shadow: var(--shadow-modal);
+    border-left: 1px solid rgba(190, 216, 255, 0.12);
+    border-radius: 0;
+    background: #0a1322;
+    box-shadow: -1.5rem 0 4rem rgba(0, 0, 0, 0.45);
     visibility: hidden;
     transform: translateX(105%);
     transition:
@@ -174,6 +247,11 @@
     margin-bottom: var(--space-4);
   }
 
+  .site-nav__mobile-head button {
+    background: transparent;
+    color: #e6effc;
+  }
+
   .site-nav > a,
   .site-nav__link {
     display: flex;
@@ -181,7 +259,8 @@
     min-height: 2.75rem;
     align-items: center;
     padding-block: 0.75rem;
-    border-bottom: 1px solid var(--color-border);
+    border-bottom: 1px solid rgba(190, 216, 255, 0.1);
+    color: #dbe7f8;
     font-size: 1rem;
     text-align: left;
   }
@@ -191,8 +270,18 @@
     display: none;
   }
 
-  .site-nav .button {
+  .site-header .site-nav .site-nav__login {
+    display: inline-flex;
     width: 100%;
+    margin-top: var(--space-2);
+    border-color: rgba(190, 216, 255, 0.2);
+    background: rgba(255, 255, 255, 0.06);
+    color: #ffffff;
+  }
+
+  .site-header .site-nav .button {
+    width: 100%;
+    min-height: 2.75rem;
     margin-top: var(--space-2);
   }
 
@@ -204,7 +293,7 @@
     width: 100vw;
     height: 100dvh;
     border: 0;
-    background: rgba(7, 21, 45, 0.5);
+    background: rgba(2, 7, 16, 0.62);
     opacity: 0;
     visibility: hidden;
     pointer-events: none;

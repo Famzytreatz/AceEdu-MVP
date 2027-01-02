@@ -41,8 +41,8 @@ const initialDemo = {
 
 const titles = {
   login: {
-    title: "Welcome back",
-    description: "Sign in to your existing AceEdu account.",
+    title: "Sign in to AceEdu",
+    description: "Use your existing AceEdu account to continue.",
   },
   started: {
     title: "Register your school",

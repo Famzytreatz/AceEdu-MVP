@@ -23,12 +23,14 @@ export const activities = [
 // Marketing feature content. Icon components and asset paths let the page render matching visuals.
 export const features = [
   {
+    id: "students",
     title: "Student Records",
     description: "Keep student profiles, records, and notes in one place.",
     Icon: Users,
     desktopAsset: "/assets/26bf3.svg",
   },
   {
+    id: "attendance",
     title: "Attendance",
     description:
       "Record attendance and keep daily attendance records organized.",
@@ -36,18 +38,21 @@ export const features = [
     desktopAsset: "/assets/5a2ee.svg",
   },
   {
+    id: "teachers",
     title: "Teacher Management",
     description: "Assign classes and manage teacher records.",
     Icon: UserCheck,
     desktopAsset: "/assets/99232.svg",
   },
   {
+    id: "classes",
     title: "Classes",
     description: "Organize classrooms and class groups.",
     Icon: BookOpen,
     desktopAsset: "/assets/4c9c0.svg",
   },
   {
+    id: "results",
     title: "Results",
     description: "Record results and keep report cards organized.",
     Icon: ClipboardList,

@@ -1,0 +1,234 @@
+/*
+ * Admin mobile navigation drawer.
+ * Loaded after the other dashboard layers so the off-canvas drawer replaces
+ * the earlier mobile bottom navigation without touching desktop layout.
+ */
+
+.admin-menu-button,
+.admin-sidebar__close,
+.admin-sidebar-backdrop {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .admin-app {
+    display: block;
+    padding-bottom: 0;
+  }
+
+  .admin-app .admin-sidebar {
+    position: fixed;
+    z-index: 45;
+    inset: 0 auto 0 0;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    width: min(86vw, 20rem);
+    max-width: 20rem;
+    height: 100dvh;
+    max-height: none;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: calc(1rem + env(safe-area-inset-top, 0px)) 0.85rem
+      calc(1rem + env(safe-area-inset-bottom, 0px));
+    border-top: 0;
+    border-right: 1px solid var(--admin-line);
+    border-radius: 0;
+    box-shadow: 1rem 0 2.5rem rgba(4, 12, 26, 0.28);
+    transform: translateX(-105%);
+    visibility: hidden;
+    transition:
+      transform 280ms var(--motion-ease-out),
+      visibility 0s linear 280ms;
+    will-change: transform;
+    scrollbar-color: rgba(143, 167, 207, 0.35) transparent;
+    scrollbar-width: thin;
+  }
+
+  .admin-app .admin-sidebar.is-open {
+    transform: translateX(0);
+    visibility: visible;
+    transition:
+      transform 280ms var(--motion-ease-out),
+      visibility 0s linear 0s;
+  }
+
+  .admin-app[data-theme="light"] .admin-sidebar {
+    box-shadow: 1rem 0 2.5rem rgba(15, 23, 42, 0.14);
+  }
+
+  .admin-app .admin-sidebar .admin-sidebar__close {
+    position: absolute;
+    top: calc(0.9rem + env(safe-area-inset-top, 0px));
+    right: 0.75rem;
+    display: grid;
+    width: 2.35rem;
+    height: 2.35rem;
+    place-items: center;
+    border: 1px solid var(--admin-line);
+    border-radius: 0.55rem;
+    padding: 0;
+    background: var(--admin-surface);
+    color: var(--admin-ink);
+    cursor: pointer;
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease,
+      transform 120ms var(--motion-ease-out);
+  }
+
+  .admin-app .admin-sidebar .admin-sidebar__close:active {
+    transform: scale(0.94);
+  }
+
+  .admin-sidebar-backdrop {
+    display: block;
+    position: fixed;
+    z-index: 44;
+    inset: 0;
+    border: 0;
+    padding: 0;
+    background: rgba(3, 12, 28, 0.55);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    cursor: default;
+    transition:
+      opacity 220ms ease,
+      visibility 0s linear 220ms;
+  }
+
+  .admin-sidebar-backdrop.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition:
+      opacity 220ms ease,
+      visibility 0s linear 0s;
+  }
+
+  .admin-app .admin-sidebar .admin-brand {
+    display: flex !important;
+    min-height: 3.5rem;
+    gap: 0.75rem;
+    padding: 0.25rem 3rem 1.25rem 0.45rem;
+  }
+
+  .admin-app .admin-sidebar .admin-sidebar__label {
+    display: block !important;
+  }
+
+  .admin-app .admin-sidebar .admin-sidebar__spacer {
+    display: block !important;
+    flex: 1 1 0.75rem;
+    min-height: 0.75rem;
+  }
+
+  .admin-app .admin-sidebar .admin-school-identity {
+    display: flex !important;
+  }
+
+  .admin-app .admin-sidebar .admin-sidebar-premium {
+    display: grid !important;
+  }
+
+  .admin-app .admin-sidebar .admin-profile {
+    display: flex !important;
+  }
+
+  .admin-app .admin-sidebar .admin-nav {
+    display: grid !important;
+    flex: 0 0 auto;
+    gap: 0.125rem;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    overflow: visible;
+    padding: 0;
+    scroll-snap-type: none;
+  }
+
+  .admin-app .admin-sidebar .admin-nav__group {
+    display: grid;
+    gap: 0.125rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .admin-app .admin-sidebar .admin-nav__item,
+  .admin-app .admin-sidebar .admin-nav--premium .admin-nav__item,
+  .admin-app[data-theme] .admin-sidebar .admin-nav__item {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    width: 100%;
+    min-width: 0;
+    min-height: 2.5rem;
+    gap: 0.625rem;
+    border-radius: 0.5rem;
+    padding: 0 0.75rem;
+    font-size: 0.875rem;
+    text-align: left;
+    white-space: normal;
+    scroll-snap-align: none;
+  }
+
+  .admin-app .admin-sidebar .admin-nav__item > svg {
+    width: 1.15rem;
+    height: 1.15rem;
+    flex: 0 0 auto;
+  }
+
+  .admin-app .admin-sidebar .admin-nav__lock {
+    width: 1rem;
+    margin-left: auto;
+  }
+
+  .admin-app .admin-menu-button {
+    display: grid;
+    flex: 0 0 auto;
+    width: 2.5rem;
+    min-width: 2.5rem;
+    height: 2.5rem;
+    min-height: 2.5rem;
+    place-items: center;
+    border: 1px solid var(--admin-line);
+    border-radius: 0.5rem;
+    padding: 0;
+    background: var(--admin-surface);
+    color: var(--admin-ink);
+    cursor: pointer;
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease,
+      transform 120ms var(--motion-ease-out);
+  }
+
+  .admin-app .admin-menu-button:active {
+    transform: scale(0.95);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .admin-sidebar__close:hover,
+  .admin-menu-button:hover {
+    border-color: var(--admin-blue);
+    background: var(--ace-panel-2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-app .admin-sidebar,
+  .admin-sidebar-backdrop,
+  .admin-sidebar__close,
+  .admin-menu-button,
+  .admin-nav__item {
+    transition: none !important;
+  }
+}

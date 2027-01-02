@@ -129,7 +129,7 @@
 }
 
 .admin-nav__item.is-active {
-  box-shadow: inset 3px 0 0 currentColor, 0 7px 18px rgba(18, 100, 245, .1);
+  box-shadow: 0 7px 18px rgba(18, 100, 245, .1);
 }
 
 .admin-app[data-theme="dark"] .admin-nav__item.is-active {
@@ -683,7 +683,7 @@
   border-color: #c9dcf4;
   background: linear-gradient(105deg, #edf4ff 0%, #e4effd 100%);
   color: #215eae;
-  box-shadow: inset 3px 0 0 #3a82d2, 0 8px 20px rgba(43, 104, 178, .07);
+  box-shadow: 0 8px 20px rgba(43, 104, 178, .07);
 }
 
 .admin-app[data-theme="light"] .admin-nav__item.is-active > svg {

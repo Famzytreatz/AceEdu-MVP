@@ -1,4 +1,3 @@
-
 import Brand from "../common/Brand"
 import "./Footer.css"
 
@@ -25,6 +24,9 @@ export default function Footer({ onContact }) {
             </button>
           </div>
         </div>
+      </div>
+      <div className="site-footer__wordmark reveal" aria-hidden="true">
+        Ace<span>Edu</span>
       </div>
       <div className="site-footer__legal reveal">
         <p>© 2026 AceEdu. All rights reserved.</p>

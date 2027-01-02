@@ -17,11 +17,12 @@
   z-index: -1;
   inset: 0;
   background-image:
-    linear-gradient(rgba(137, 199, 236, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(137, 199, 236, 0.035) 1px, transparent 1px);
-  background-size: 48px 48px;
+    radial-gradient(ellipse 65% 42% at 50% 32%, rgba(0, 200, 232, 0.09), transparent 72%),
+    radial-gradient(ellipse 40% 55% at 88% 78%, rgba(99, 91, 255, 0.06), transparent 70%);
+  background-size: auto;
   content: "";
-  mask-image: linear-gradient(to bottom, black, transparent 85%);
+  pointer-events: none;
+  mask-image: linear-gradient(to bottom, black, transparent 88%);
 }
 
 .school-space__glow {
@@ -52,6 +53,7 @@
   align-items: center;
   gap: 0.75rem;
   color: #eaf5ff;
+  font-family: var(--font-heading);
   font-size: 0.95rem;
   font-weight: 600;
   letter-spacing: 0.01em;
@@ -224,6 +226,7 @@
 .modal__school-brand strong {
   overflow-wrap: anywhere;
   color: #102844;
+  font-family: var(--font-heading);
   font-size: 0.84rem;
 }
 

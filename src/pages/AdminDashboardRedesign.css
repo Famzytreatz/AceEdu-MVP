@@ -12,7 +12,7 @@
   grid-template-columns: 280px minmax(0, 1fr);
   background: var(--ace-bg);
   color: var(--ace-text);
-  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+  font-family: var(--font-sans);
 }
 
 .admin-app[data-theme="dark"] {
@@ -75,14 +75,14 @@
   box-shadow: 0 9px 25px rgba(0, 111, 255, .25), inset 0 1px 0 rgba(255, 255, 255, .3);
 }
 .admin-brand__letter {
-  font-family: Inter, "Segoe UI", sans-serif;
+  font-family: var(--font-heading);
   font-size: 2rem;
-  font-weight: 850;
+  font-weight: 800;
   line-height: 1;
   letter-spacing: -.12em;
   transform: translateX(-.055em);
 }
-.admin-brand strong { font-size: 1.12rem; font-weight: 760; letter-spacing: -.035em; }
+.admin-brand strong { font-family: var(--font-heading); font-size: 1.12rem; font-weight: 700; letter-spacing: -.02em; }
 .admin-brand small {
   margin-top: .22rem;
   color: #86a7d4;

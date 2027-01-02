@@ -18,6 +18,7 @@ import {
   LoaderCircle,
   LockKeyhole,
   LogOut,
+  Menu,
   Moon,
   Sun,
   Plus,
@@ -63,6 +64,7 @@ import "./AdminDashboardRedesign.css"
 import "./AdminDashboardPolish.css"
 import "./AdminDashboardExperience.css"
 import "./AdminDashboardPhase1.css"
+import "./AdminDashboardMobileNav.css"
 
 const navigation = [
   { id: "dashboard", label: "Dashboard", Icon: LayoutDashboard },
@@ -384,12 +386,53 @@ const [theme, setTheme] = useState(() => {
   const shortNameModalRef = useRef(null)
   const recordModalRef = useRef(null)
   const profileModalRef = useRef(null)
+  const sidebarRef = useRef(null)
+  const menuButtonRef = useRef(null)
+  const drawerCloseButtonRef = useRef(null)
+
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
+
+  const closeMobileNav = (restoreFocus = true) => {
+    setMobileNavOpen(false)
+    if (restoreFocus) {
+      menuButtonRef.current?.focus({ preventScroll: true })
+    }
+  }
 
   useFocusTrap(shortNameModalRef, Boolean(shortNamePromptRole), {
     initialFocusSelector: "input:not([disabled])",
   })
   useFocusTrap(recordModalRef, Boolean(selectedRecord))
   useFocusTrap(profileModalRef, Boolean(profileOpen))
+  useFocusTrap(sidebarRef, mobileNavOpen, {
+    onEscape: () => closeMobileNav(),
+    initialFocusRef: drawerCloseButtonRef,
+    restoreFocus: false,
+  })
+
+  // Close the drawer automatically after view navigation or if desktop width returns.
+  useEffect(() => {
+    setMobileNavOpen(false)
+  }, [activeView])
+
+  useEffect(() => {
+    if (!mobileNavOpen) return undefined
+    const closeOnDesktop = () => {
+      if (window.innerWidth > 760) setMobileNavOpen(false)
+    }
+    window.addEventListener("resize", closeOnDesktop)
+    return () => window.removeEventListener("resize", closeOnDesktop)
+  }, [mobileNavOpen])
+
+  // Lock background scroll while the mobile navigation drawer is open.
+  useEffect(() => {
+    if (!mobileNavOpen) return undefined
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = "hidden"
+    return () => {
+      document.body.style.overflow = previousOverflow
+    }
+  }, [mobileNavOpen])
 
   useEffect(() => {
     if (!createdEnrollment?.accessPin) {
@@ -886,13 +929,38 @@ const [theme, setTheme] = useState(() => {
   return (
     <div className="admin-app" data-theme={theme}>
       <a className="skip-link" href="#admin-content">Skip to main content</a>
-      <aside className="admin-sidebar">
+      <button
+        className={`admin-sidebar-backdrop ${
+          mobileNavOpen ? "is-open" : ""
+        }`}
+        type="button"
+        onClick={() => closeMobileNav()}
+        aria-label="Close navigation menu"
+        aria-hidden={!mobileNavOpen}
+        tabIndex={mobileNavOpen ? 0 : -1}
+      />
+      <aside
+        ref={sidebarRef}
+        id="admin-sidebar"
+        className={`admin-sidebar ${mobileNavOpen ? "is-open" : ""}`}
+        aria-label="Admin sidebar"
+      >
+        <button
+          ref={drawerCloseButtonRef}
+          className="admin-sidebar__close"
+          type="button"
+          onClick={() => closeMobileNav()}
+          aria-label="Close navigation menu"
+        >
+          <X size={20} aria-hidden="true" />
+        </button>
         <a
           className="admin-brand"
           href="#top"
           aria-label="AceEdu admin home"
           onClick={(event) => {
             event.preventDefault()
+            closeMobileNav()
             setActiveView("dashboard")
             setError("")
             setSuccess("")
@@ -937,6 +1005,7 @@ const [theme, setTheme] = useState(() => {
                           : label
                     }
                     onClick={() => {
+                      closeMobileNav()
                       if (id === "enrollment") {
                         startEnrollment("student")
                         return
@@ -1003,7 +1072,10 @@ const [theme, setTheme] = useState(() => {
                           ? `${label} is loading or unavailable.`
                           : `${label} requires an active Premium entitlement and is not available yet.`
                     }
-                    onClick={() => setActiveView(id)}
+                    onClick={() => {
+                      closeMobileNav()
+                      setActiveView(id)
+                    }}
                   >
                     <Icon size={17} aria-hidden="true" />
                     <span>{label}</span>
@@ -1053,14 +1125,15 @@ const [theme, setTheme] = useState(() => {
           </p>
           <button
             type="button"
-            onClick={() =>
+            onClick={() => {
+              closeMobileNav()
               document.getElementById("premium-preview")?.scrollIntoView({
                 behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
                   .matches
                   ? "auto"
                   : "smooth",
               })
-            }
+            }}
           >
             Explore Premium <ArrowUpRight size={14} aria-hidden="true" />
           </button>
@@ -1082,6 +1155,7 @@ const [theme, setTheme] = useState(() => {
             className="admin-profile__view"
             type="button"
             onClick={() => {
+              closeMobileNav()
               setProfileError("")
               setProfileOpen(true)
             }}
@@ -1094,7 +1168,10 @@ const [theme, setTheme] = useState(() => {
           <button
             className="admin-profile__logout"
             type="button"
-            onClick={handleLogout}
+            onClick={() => {
+              closeMobileNav()
+              void handleLogout()
+            }}
             disabled={logoutPending}
             aria-label="Sign out"
             title="Sign out"
@@ -1110,6 +1187,17 @@ const [theme, setTheme] = useState(() => {
 
       <main className="admin-main" id="top">
         <header className="admin-topbar">
+          <button
+            ref={menuButtonRef}
+            className="admin-menu-button"
+            type="button"
+            onClick={() => setMobileNavOpen(true)}
+            aria-label="Open navigation menu"
+            aria-controls="admin-sidebar"
+            aria-expanded={mobileNavOpen}
+          >
+            <Menu size={20} aria-hidden="true" />
+          </button>
           <form
             className="admin-global-search"
             role="search"
@@ -1191,13 +1279,11 @@ const [theme, setTheme] = useState(() => {
                   : school.schoolName}
               </p>
               <h1>
-                {activeView === "dashboard"
-                  ? `Welcome back, ${school.adminName.split(/\s+/)[0]}`
-                  : title}
+                {activeView === "dashboard" ? school.schoolName : title}
               </h1>
               <p className="admin-page-heading__description">
                 {activeView === "dashboard" &&
-                  `Your ${school.schoolName} workspace, at a glance.`}
+                  `Welcome back, ${school.adminName.split(/\s+/)[0]}. Here is your school workspace at a glance.`}
                 {activeView === "enrollment" &&
                   "Create and manage student and staff registry entries."}                {activeView === "registrationSetup" &&
                   "Configure, preview, save, and publish the student registration form used by your school."}

@@ -24,11 +24,12 @@
   z-index: -1;
   inset: 0;
   background-image:
-    linear-gradient(rgba(137, 199, 236, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(137, 199, 236, 0.03) 1px, transparent 1px);
-  background-size: 46px 46px;
+    radial-gradient(ellipse 70% 45% at 50% -5%, rgba(var(--portal-accent-rgb), 0.09), transparent 70%),
+    radial-gradient(ellipse 45% 60% at 100% 60%, rgba(99, 91, 255, 0.05), transparent 72%);
+  background-size: auto;
   content: "";
-  mask-image: linear-gradient(to bottom, black, transparent 90%);
+  pointer-events: none;
+  mask-image: linear-gradient(to bottom, black, transparent 92%);
 }
 
 .school-portal__glow {
@@ -98,6 +99,7 @@
 
 .school-portal__brand b {
   overflow: hidden;
+  font-family: var(--font-heading);
   font-size: 0.88rem;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1577,6 +1579,10 @@
   text-transform: uppercase;
 }
 
+.school-portal__identity-card-brand strong {
+  font-family: var(--font-heading);
+}
+
 .school-portal__identity-card-brand strong,
 .school-portal__identity-card > div:nth-of-type(2) > small {
   color: rgb(var(--portal-accent-rgb));
@@ -2904,11 +2910,10 @@
   inset: 0;
   border-radius: inherit;
   background-image:
-    linear-gradient(rgba(220, 234, 255, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(220, 234, 255, 0.035) 1px, transparent 1px);
-  background-size: 34px 34px;
+    radial-gradient(ellipse 75% 95% at 100% 0%, rgba(190, 218, 255, 0.2), transparent 62%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.07), transparent 46%);
   content: "";
-  mask-image: linear-gradient(130deg, black, transparent 75%);
+  mask-image: linear-gradient(130deg, black, transparent 82%);
   pointer-events: none;
 }
 
