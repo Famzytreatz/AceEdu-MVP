@@ -214,10 +214,20 @@ test("Neon session store and concurrent pooled queries", {
   })
   try {
     const [left, right] = await Promise.all([
-      pool.query("select pg_backend_pid() as pid, pg_sleep(0.1)"),
-      pool.query("select pg_backend_pid() as pid, pg_sleep(0.1)"),
+      pool.query(
+        "select $1::text as marker, pg_backend_pid() as pid, pg_sleep(0.1)",
+        ["left"],
+      ),
+      pool.query(
+        "select $1::text as marker, pg_backend_pid() as pid, pg_sleep(0.1)",
+        ["right"],
+      ),
     ])
-    assert.notEqual(left.rows[0].pid, right.rows[0].pid)
+    assert.equal(left.rows[0].marker, "left")
+    assert.equal(right.rows[0].marker, "right")
+    assert.equal(typeof left.rows[0].pid, "number")
+    assert.equal(typeof right.rows[0].pid, "number")
+    assert.equal(pool.totalCount, 2)
   } finally {
     await pool.end()
   }

@@ -14,7 +14,7 @@
     "start": "node server/index.js",
     "preview": "vite preview",
     "format": "oxfmt",
-    "test:server": "node --test \"server/**/*.test.js\" \"src/**/*.test.js\"",
+    "test:server": "node --test \"server/**/*.test.js\" \"src/**/*.test.js\" \"cloudflare/**/*.test.js\"",
     "neon:generate-migrations": "node server/scripts/generate-neon-migrations.js",
     "neon:migrate": "node server/scripts/migrate-neon.js",
     "neon:migrate-data": "node server/scripts/migrate-data-neon.js",

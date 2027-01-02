@@ -86,19 +86,15 @@ Outstanding security work:
 
 ## 6. Deployment changes required
 
-Configure these production environment variables in the separate Vercel
-staging deployment:
-
-- `DATABASE_URL`: Neon pooled application connection.
-- `MIGRATION_DATABASE_URL`: Neon direct migration connection.
-- `SOURCE_DATABASE_URL`: read/export source only when migration is authorized.
-- `SESSION_SECRET`: at least 32 bytes.
-- `APP_ORIGIN`: exact HTTPS application origin.
-- `TRUST_PROXY=true` only when the reverse-proxy host requires it.
-- `LOCAL_FILE_STORAGE_DIR`: a durable persistent location, if local storage is
-  used for a self-hosted deployment.
-
-Add Neon IP/TLS configuration as required by the Neon project.
+Deploy the Express API to Vercel separately from the Cloudflare frontend. Set
+the pooled `DATABASE_URL`, `SESSION_SECRET` (at least 32 bytes), exact HTTPS
+`APP_ORIGIN`, `TRUST_PROXY=true`, and the required `OBJECT_STORAGE_*` values
+in Vercel's Production environment. Do not set `MIGRATION_DATABASE_URL` or
+`SOURCE_DATABASE_URL` on the runtime function; the direct migration URL is
+only for running migrations. Set the Vercel Function region near the Neon
+database (Frankfurt, `fra1`). After verifying the Vercel `/api/health`
+endpoint, set Cloudflare Worker `API_ORIGIN` to the Vercel HTTPS origin and
+deploy the Worker when ready to route the live frontend.
 
 ## 7. Outstanding tasks
 
@@ -106,10 +102,12 @@ Add Neon IP/TLS configuration as required by the Neon project.
   `DATABASE_URL`, and direct `MIGRATION_DATABASE_URL`.
 - Run the application integration suite and tenant-isolation tests against the
   migrated PostgreSQL 17 staging branch.
-- Copy source records in dependency order.
-- Preserve and validate IDs and foreign-key relationships.
-- Validate source and target counts and foreign-key integrity.
-- Provision and test a private durable object-storage bucket.
+- Source records will not be copied; the user chose to start with a fresh
+  school account in Neon and leave Supabase untouched.
+- Preserve and validate IDs and foreign-key relationships if a future data
+  import is explicitly authorized.
+- Provisioned private Neon Object Storage; complete browser uploads and
+  downloads through the deployed API.
 - Run registration, login/logout, roster, curriculum, exam, finance, parent,
   premium, session, concurrency, and teacher/student portal tests.
 - Remove the temporary compatibility adapter by converting remaining

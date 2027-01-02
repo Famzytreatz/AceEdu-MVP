@@ -2,19 +2,19 @@
 
 ## Summary
 
-The credential-free migration implementation and the full schema migration
-set have been applied to the existing Neon `schema-migration` staging branch
-and verified on PostgreSQL 17.12. On 2027-01-01, both configured database
-URLs connected successfully; the pooled application URL and direct migration
-URL both authenticate as `aceedu_owner`. The live database integration tests
-and Vite build pass, and a local Express startup plus `/api/health` check
-returned `status=ok`. This is not production verification: no source data
-export, data copy, object transfer, Cloudflare API deployment validation, or
-live-traffic cutover has been run. The supplied public Cloudflare URL serves
-the Vite frontend, but its `/api/health` path returns the SPA HTML instead of
-Express health JSON. The selected deployment approach is a separate
-Node-compatible host for Express with Cloudflare proxying same-origin `/api`;
-neither the API host nor the route is configured yet.
+The full schema migration set has been applied to the existing Neon
+`schema-migration` staging branch and verified on PostgreSQL 17.12. The pooled
+application URL and direct migration URL connect; both currently authenticate
+as `aceedu_owner`, which the user accepts for initial hosting. The live
+database tests and Vite build pass, and a local Express health check returned
+`status=ok`. The user chose a fresh Neon account instead of copying the single
+old Supabase account; no source export or data transfer is planned. A
+Cloudflare Worker proxy and deployment config have been added and unit-tested,
+and a private Neon Object Storage bucket is provisioned on the existing branch.
+Its scoped credential and CORS are configured locally and live-tested. The
+Vercel Express entry point is prepared, but the API and Worker have not
+been deployed yet. The current public `/api/health` still returns SPA HTML
+until that deployment.
 
 ## 1. Durable object storage
 
@@ -42,20 +42,25 @@ Implemented:
 - Production startup rejects missing object-storage endpoint, credentials,
   and bucket configuration.
 
-Required before production:
+Verified on the existing Neon Free project:
 
-- Choose Cloudflare R2, AWS S3, or another S3-compatible private provider.
-- Confirm that the provider supports conditional `If-None-Match` PUTs and
-  signed `Content-Length` headers; the opt-in live test exercises these.
-- Configure CORS for the AceEdu application origin, `GET`/`PUT`, and the
-  `Content-Type` and `If-None-Match` headers.
-- Configure lifecycle and backup policies.
-- Provision separate lifecycle rules for classroom and registration content.
+- Private `aceedu-files` bucket on `schema-migration`, with a branch-scoped
+  storage read/write credential and path-style S3 endpoint.
+- Signed upload/download, content length, `If-None-Match`, expiration,
+  unauthorized access, and deletion passed against the live endpoint.
+- CORS preflight allowed the AceEdu Cloudflare origin and rejected an
+  unrelated origin.
+- Neon Free includes up to 5 GB object storage per project. Monitor storage
+  and egress to stay within included limits.
+- Neon stores lifecycle configuration but does not enforce lifecycle rules;
+  clean up objects explicitly if retention limits are required.
+
+Still required before production use:
+
+- Exercise uploads/downloads through the deployed app in a real browser.
 - Presigned URLs are bearer credentials until expiry; downloads are
   authorization-checked before signing, but a link cannot be revoked when
   access changes. Keep their expiry short and account for this residual risk.
-- Confirm provider limits and browser CORS behavior in a non-production
-  storage account.
 
 ## 2. Compatibility adapter audit
 
@@ -119,8 +124,9 @@ Live validation on 2027-01-01:
   `DATABASE_URL`, including query/RPC types, session persistence, and
   concurrent pooled queries. The tests use transactions and leave no fixture
   data behind.
-- The full server/client test command passed 117 tests with 0 failures and 1
-  skipped optional test. The Vite production build passed.
+- The full server/client test command now passes 121 tests with 0 failures and
+  0 skipped tests, including the live object-storage integration test. The
+  Vite production build passed.
 - The live tests used `aceedu_owner`; they do not validate least-privilege
   runtime grants or complete application workflows.
 - The live adapter test initially found a bulk-insert column-selection bug.
@@ -133,7 +139,7 @@ Still required:
 - Add/run real migrated-function tests for each production RPC signature; the
   fixture RPC validates transport and PostgreSQL types, not application
   function semantics.
-- Test object upload/download against a confirmed non-production provider.
+- Test object uploads/downloads through the deployed API and browser.
 
 ## 4. Tenant isolation audit
 
@@ -265,10 +271,11 @@ Live infrastructure evidence and remaining work:
   application URL used the pooled hostname. Neon metadata previously reported
   `pooler_enabled: false`, so confirm provider-side pooling configuration
   before production use.
-- Only the database-owner role `aceedu_owner` exists. Create a separate
-  least-privilege application role and a separate migration role; do not use
-  the owner role for runtime access. Both current URLs authenticate as the
-  owner.
+- Both current URLs authenticate as `aceedu_owner`. The user accepts the
+  owner role for initial hosting; this is a security risk because runtime
+  credentials have broader privileges than necessary. Keep the credentials
+  private and create a restricted role before handling sensitive production
+  data.
 - `DATABASE_URL` and `MIGRATION_DATABASE_URL` are configured locally and were
   verified against the existing database; keep the direct URL out of app
   runtime.
@@ -278,15 +285,16 @@ Live infrastructure evidence and remaining work:
 
 High:
 
-- Both configured database URLs use the owner role; a restricted runtime role
-  and separate migration role are required before deployment.
-- No `SOURCE_DATABASE_URL` is configured for database export, and no private
-  object-storage endpoint, bucket, or credentials are configured.
-- Supabase Storage objects have not been migrated or copied.
+- The Express API has not been deployed to Vercel, and the Cloudflare Worker
+  proxy has not been deployed or given the Vercel `API_ORIGIN`.
+- The current in-memory Express rate-limit counters are isolated per Vercel
+  function instance; use a shared rate-limit store or edge protection before
+  relying on them as global authentication throttles.
 - Live tenant isolation has not been exercised.
-- Direct signed upload, provider conditional-write semantics, CORS, and object
-  authorization have not been exercised against a live S3-compatible account.
-- Supabase production data has not been exported or copied.
+- Full browser file workflows and app-level authorization have not yet been
+  exercised through the deployed API.
+- Neon owner credentials are accepted for initial hosting but remain an
+  elevated-privilege risk.
 
 Medium:
 
@@ -294,7 +302,8 @@ Medium:
 - Local storage fallback must not be used in production.
 - Expired-but-not-yet-expired signed download URLs remain usable by whoever
   possesses them.
-- Keyless tables and large data sets need staged migration planning.
+- The old Supabase account was intentionally not copied; register a new school
+  account after the Neon-backed API is live.
 
 Low:
 
@@ -303,8 +312,8 @@ Low:
 
 ## 9. Tests passed
 
-- Full server/client suite: 118 tests, 117 passed, 0 failed, 1 optional test
-  skipped.
+- Full server/client suite: 121 tests, 121 passed, 0 failed, 0 skipped,
+  including Cloudflare proxy, live Neon database, and live Neon storage tests.
 - Live Neon integration suite: 2 passed, 0 failed, covering adapter queries,
   RPC transport/types, sessions, and concurrent pooled connections.
 - Vite production build passed (with the existing large-chunk warning).
@@ -313,32 +322,33 @@ Low:
   not the Cloudflare deployment.
 - Node syntax checks passed for adapter, storage, integration tests, and data
   migration script.
+- Vite build passed. Wrangler dry-run was attempted but could not complete
+  because npm registry access failed with `ECONNRESET`; no Worker deployment
+  was attempted.
 - `npm run neon:migrate` completed idempotently and skipped all 30 migrations
   already recorded on the staging branch.
 - Live Neon schema migration and verification passed: 30/30 migrations,
   schema inventory and selected SQL smoke tests on PostgreSQL 17.12.
 - The live PostgreSQL tests used `aceedu_owner`; there is no live
-  object-storage test or full app workflow test yet.
+  full app workflow test yet.
+- Live Neon Object Storage lifecycle and CORS-preflight checks passed; no
+  browser app upload or download has been tested yet.
 
-## 10. Deployment blockers
+## 10. Hosting steps still required
 
-Do not deploy live traffic until:
+1. Import the repository into Vercel as an Express project. Set the pooled
+   `DATABASE_URL`, `APP_ORIGIN=https://aceedu-mvp.theacesmadeit.workers.dev`,
+   `TRUST_PROXY=true`, `SESSION_SECRET`, and `OBJECT_STORAGE_*` settings from
+   the ignored local `.env`. Do not set migration or source database URLs on
+   the running API. Set the Function region near Neon (Frankfurt, `fra1`).
+2. Verify the Vercel API's `/api/health` returns PostgreSQL JSON.
+3. Set Cloudflare Worker `API_ORIGIN` to the Vercel HTTPS origin and deploy
+   `wrangler.json` only when ready to route the current site to Vercel.
+4. Verify `/api/health` returns PostgreSQL JSON through both origins, then
+   register a new school account in Neon and test login/session persistence.
+5. Complete tenant isolation, core workflow, file access, and concurrency
+   tests before accepting real school data.
 
-1. A least-privilege runtime role, separate migration role, pooled runtime
-   connection, and direct migration connection are securely configured and
-   verified.
-2. Opt-in PostgreSQL/application integration tests pass against the migrated
-   staging branch.
-3. Private object storage is provisioned and signed URL, CORS, expiry,
-   authorization, and deletion tests pass.
-4. Tenant-isolation tests pass using multiple isolated school identities.
-5. Session, authentication, examination, finance, parent portal, registration,
-   and concurrent-request tests pass.
-6. Supabase exports and any authorized staging transfer pass exact count,
-   foreign-key, sequence, and storage-integrity verification.
-7. Provision the selected separate Node API host and route same-origin `/api`
-   requests from Cloudflare to it. The repository contains no Cloudflare
-   deployment configuration, and the supplied public URL currently returns
-   the SPA shell for `/api/health`; verify the staging health check after
-   routing.
-8. Production cutover is explicitly authorized.
+No Supabase source export or record-count validation is required for the
+chosen fresh start. The old account remains untouched and cannot be used to
+sign in to the new Neon database.
