@@ -1,6 +1,7 @@
 
 import { useEffect, useId, useRef, useState } from "react"
-import { AlertCircle, Building2, CheckCircle2, Eye, EyeOff, X } from "lucide-react"
+import { AlertCircle, Building2, Eye, EyeOff, Info, X } from "lucide-react"
+import useFocusTrap from "../../hooks/useFocusTrap"
 import Button from "./Button"
 import "./Modal.css"
 
@@ -65,13 +66,18 @@ const demoInterests = [
   "Reporting",
 ]
 
-function Field({ label, name, type = "text", required = false, value, onChange, placeholder, autoComplete, children, ...props }) {
+function Field({ label, name, type = "text", required = false, value, onChange, placeholder, autoComplete, error, children, ...props }) {
+  const inputId = `field-${name}`
+  const errorId = `${inputId}-error`
+  const describedBy = [error ? errorId : null, props["aria-describedby"]].filter(Boolean).join(" ") || undefined
   return (
-    <label className="modal__field" htmlFor={`field-${name}`}>
-      <span>{label}{required && <span className="modal__required"> *</span>}</span>
+    <div className="modal__field">
+      <label htmlFor={inputId}>
+        {label}{required && <span className="modal__required"> *</span>}
+      </label>
       {children || (
         <input
-          id={`field-${name}`}
+          id={inputId}
           name={name}
           type={type}
           value={value ?? ""}
@@ -80,16 +86,20 @@ function Field({ label, name, type = "text", required = false, value, onChange, 
           autoComplete={autoComplete}
           required={required}
           {...props}
+          aria-invalid={error ? "true" : props["aria-invalid"]}
+          aria-describedby={describedBy}
         />
       )}
-    </label>
+      {error && <span className="modal__field-error" id={errorId}>{error}</span>}
+    </div>
   )
 }
 
-function SelectField({ label, name, value, onChange, options, required = false, placeholder = "Select an option" }) {
+function SelectField({ label, name, value, onChange, options, required = false, placeholder = "Select an option", error }) {
   return (
-    <Field label={label} name={name} required={required}>
-      <select id={`field-${name}`} name={name} value={value} onChange={onChange} required={required}>
+    <Field label={label} name={name} required={required} error={error}>
+      <select id={`field-${name}`} name={name} value={value} onChange={onChange} required={required}
+        aria-invalid={error ? "true" : undefined} aria-describedby={error ? `field-${name}-error` : undefined}>
         <option value="">{placeholder}</option>
         {options.map((option) => <option key={option} value={option}>{option}</option>)}
       </select>
@@ -97,11 +107,9 @@ function SelectField({ label, name, value, onChange, options, required = false, 
   )
 }
 
-function PasswordField({ label, name, value, onChange, visible, onToggle, required = true, autoComplete }) {
+function PasswordField({ label, name, value, onChange, visible, onToggle, required = true, autoComplete, error }) {
   return (
-    <Field label={label} name={name} type={visible ? "text" : "password"} value={value}
-      onChange={onChange} required={required} autoComplete={autoComplete} minLength={8}
-      placeholder="At least 8 characters">
+    <Field label={label} name={name} required={required} error={error}>
       <span className="modal__password-wrap">
         <input
           id={`field-${name}`}
@@ -113,10 +121,13 @@ function PasswordField({ label, name, value, onChange, visible, onToggle, requir
           minLength={8}
           autoComplete={autoComplete}
           placeholder="At least 8 characters"
+          aria-invalid={error ? "true" : undefined}
+          aria-describedby={error ? `field-${name}-error` : undefined}
         />
         <button type="button" className="modal__password-toggle" onClick={onToggle}
-          aria-label={visible ? "Hide password" : "Show password"}>
-          {visible ? <EyeOff size={18} /> : <Eye size={18} />}
+          aria-label={visible ? "Hide password" : "Show password"}
+          aria-pressed={visible}>
+          {visible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
         </button>
       </span>
     </Field>
@@ -133,6 +144,8 @@ export default function Modal({
   dismissible = true,
 }) {
   const titleId = useId()
+  const dialogRef = useRef(null)
+  const focusErrorsRef = useRef(false)
   const [step, setStep] = useState(1)
   const [school, setSchool] = useState(initialSchool)
   const [demo, setDemo] = useState(initialDemo)
@@ -144,22 +157,85 @@ export default function Modal({
   const [isSubmitting, setIsSubmitting] = useState(false)
   const submitLock = useRef(false)
   const [errors, setErrors] = useState({})
+  const [isClosing, setIsClosing] = useState(false)
+  const closeTimerRef = useRef(null)
+  const isClosingRef = useRef(false)
 
+  const dialogOpen = Boolean(mode && titles[mode])
+
+  // Play the short exit transition before telling the parent to unmount us.
+  // Reduced-motion users close immediately.
+  function requestClose() {
+    if (isClosingRef.current) return
+    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    if (reduceMotion) {
+      onClose?.()
+      return
+    }
+    isClosingRef.current = true
+    setIsClosing(true)
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null
+      isClosingRef.current = false
+      setIsClosing(false)
+      onClose?.()
+    }, 160)
+  }
+
+  useFocusTrap(dialogRef, dialogOpen, {
+    onEscape: () => {
+      if (dismissible && !submitLock.current) requestClose()
+    },
+    initialFocusSelector:
+      "input:not([disabled]):not([type='hidden']), select:not([disabled]), textarea:not([disabled])",
+  })
+
+  // Lock background scrolling while the dialog is open.
   useEffect(() => {
     if (!mode) return undefined
-    const handleKeyDown = (event) => {
-      if (dismissible && event.key === "Escape" && !submitLock.current) onClose()
-    }
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = "hidden"
-    document.addEventListener("keydown", handleKeyDown)
     return () => {
       document.body.style.overflow = previousOverflow
-      document.removeEventListener("keydown", handleKeyDown)
     }
-  }, [mode, onClose, dismissible])
+  }, [mode])
+
+  // Cancel a pending close timer if the dialog unmounts mid-transition.
+  useEffect(() => () => {
+    if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current)
+  }, [])
+
+  // Move keyboard focus into the first field when the dialog opens, switches
+  // mode, or moves to another registration step.
+  useEffect(() => {
+    if (!dialogOpen) return undefined
+    const frame = window.requestAnimationFrame(() => {
+      const dialog = dialogRef.current
+      if (!dialog) return
+      const firstField = dialog.querySelector(
+        "input:not([disabled]):not([type='hidden']), select:not([disabled]), textarea:not([disabled])",
+      )
+      ;(firstField || dialog).focus({ preventScroll: true })
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [dialogOpen, mode, step])
+
+  // When validation fails, move focus to the first invalid control so its
+  // inline message is announced and visible.
+  useEffect(() => {
+    if (!focusErrorsRef.current) return
+    focusErrorsRef.current = false
+    const firstInvalid = dialogRef.current?.querySelector('[aria-invalid="true"]')
+    firstInvalid?.focus({ preventScroll: false })
+  }, [errors])
 
   useEffect(() => {
+    if (closeTimerRef.current) {
+      window.clearTimeout(closeTimerRef.current)
+      closeTimerRef.current = null
+    }
+    isClosingRef.current = false
+    setIsClosing(false)
     setStep(1)
     setSchool(initialSchool)
     setDemo(initialDemo)
@@ -171,6 +247,7 @@ export default function Modal({
     setIsSubmitting(false)
     submitLock.current = false
     setErrors({})
+    focusErrorsRef.current = false
   }, [mode])
 
   if (!mode || !titles[mode]) return null
@@ -231,6 +308,7 @@ export default function Modal({
       if (school.password !== school.confirmPassword) nextErrors.confirmPassword = "Passwords do not match."
       if (!school.acceptTerms) nextErrors.acceptTerms = "You must accept the terms to continue."
     }
+    if (Object.keys(nextErrors).length) focusErrorsRef.current = true
     setErrors(nextErrors)
     return Object.keys(nextErrors).length === 0
   }
@@ -252,7 +330,7 @@ export default function Modal({
     try {
       if (!onRegister) throw new Error("School registration is not available right now.")
       await onRegister(school)
-      onClose()
+      requestClose()
     } catch (error) {
       setNotice(error.message || "School registration could not be completed.")
       setNoticeIsError(true)
@@ -270,6 +348,7 @@ export default function Modal({
     })
     if (demo.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(demo.email)) nextErrors.email = "Enter a valid email address."
     if (!demo.consent) nextErrors.consent = "Please confirm you agree to be contacted about this request."
+    if (Object.keys(nextErrors).length) focusErrorsRef.current = true
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length) return
     setNotice("Your demo request form is complete, but it has not been sent. The AceEdu demo-request backend is not connected yet, so our team has not received your details.")
@@ -283,6 +362,7 @@ export default function Modal({
     if (!login.email.trim()) nextErrors.email = "Enter your email address."
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(login.email)) nextErrors.email = "Enter a valid email address."
     if (!login.password) nextErrors.password = "Enter your password."
+    if (Object.keys(nextErrors).length) focusErrorsRef.current = true
     setErrors(nextErrors)
     if (!Object.keys(nextErrors).length) {
       submitLock.current = true
@@ -292,7 +372,7 @@ export default function Modal({
         await onLogin(
           schoolContext ? { ...login, schoolSlug: schoolContext.slug } : login,
         )
-        onClose()
+        requestClose()
       } catch (error) {
         setNotice(error.message || "Login could not be completed.")
         setNoticeIsError(true)
@@ -304,15 +384,15 @@ export default function Modal({
   }
 
   const handleBackdropMouseDown = (event) => {
-    if (dismissible && event.target === event.currentTarget && !submitLock.current) onClose()
+    if (dismissible && event.target === event.currentTarget && !submitLock.current) requestClose()
   }
 
   return (
-    <div className="modal-backdrop" role="presentation" onMouseDown={handleBackdropMouseDown}>
-      <section className={`modal ${mode === "started" ? "modal--wide" : ""}`}
+    <div className={`modal-backdrop ${isClosing ? "modal-backdrop--closing" : ""}`} role="presentation" onMouseDown={handleBackdropMouseDown}>
+      <section ref={dialogRef} tabIndex={-1} className={`modal ${mode === "started" ? "modal--wide" : ""}`}
         role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={`${titleId}-description`}>
         {dismissible && (
-          <button className="modal__close" type="button" onClick={() => { if (!submitLock.current) onClose() }} disabled={isSubmitting} aria-label="Close dialog">
+          <button className="modal__close" type="button" onClick={() => { if (!submitLock.current) requestClose() }} disabled={isSubmitting} aria-label="Close dialog">
             <X size={22} aria-hidden="true" />
           </button>
         )}
@@ -337,15 +417,14 @@ export default function Modal({
           <form className="modal__form" onSubmit={handleLoginSubmit} noValidate aria-busy={isSubmitting}>
             <fieldset className="modal__fieldset" disabled={isSubmitting}>
             <Field label="Email address" name="email" type="email" value={login.email} onChange={updateLogin}
-              required placeholder="you@school.com" autoComplete="email" />
-            {errors.email && <p className="modal__error">{errors.email}</p>}
+              required placeholder="you@school.com" autoComplete="email" error={errors.email} />
             <PasswordField label="Password" name="password" value={login.password} onChange={updateLogin}
-              visible={showPassword} onToggle={() => setShowPassword((value) => !value)} autoComplete="current-password" />
-            {errors.password && <p className="modal__error">{errors.password}</p>}
+              visible={showPassword} onToggle={() => setShowPassword((value) => !value)} autoComplete="current-password"
+              error={errors.password} />
             <div className="modal__inline-row">
               <label className="modal__checkbox"><input type="checkbox" name="remember" checked={login.remember} onChange={updateLogin} /> Remember me</label>
               <button type="button" className="modal__text-button"
-                onClick={() => setNotice("Password recovery is not available yet because AceEdu authentication is not connected.")}>
+                onClick={() => { setNotice("Password recovery is not available yet because AceEdu authentication is not connected."); setNoticeIsError(false) }}>
                 Forgot password?
               </button>
             </div>
@@ -377,49 +456,47 @@ export default function Modal({
               <form className="modal__form" onSubmit={handleSchoolNext} noValidate>
                 {step === 1 && (
                   <div className="modal__grid">
-                    <Field label="School name" name="schoolName" value={school.schoolName} onChange={updateSchool} required placeholder="e.g. Bright Future Academy" />
-                    <SelectField label="School type" name="schoolType" value={school.schoolType} onChange={updateSchool} options={schoolTypes} required />
-                    <Field label="Country" name="country" value={school.country} onChange={updateSchool} required />
-                    <Field label="State" name="state" value={school.state} onChange={updateSchool} required placeholder="e.g. Lagos" />
-                    <Field label="City or town" name="city" value={school.city} onChange={updateSchool} required />
-                    <Field label="School address" name="address" value={school.address} onChange={updateSchool} required placeholder="Street address" />
-                    <Field label="School email" name="schoolEmail" type="email" value={school.schoolEmail} onChange={updateSchool} required placeholder="school@example.com" autoComplete="organization" />
-                    <Field label="School phone number" name="schoolPhone" type="tel" value={school.schoolPhone} onChange={updateSchool} required placeholder="+234..." autoComplete="tel" />
+                    <Field label="School name" name="schoolName" value={school.schoolName} onChange={updateSchool} required placeholder="e.g. Bright Future Academy" error={errors.schoolName} />
+                    <SelectField label="School type" name="schoolType" value={school.schoolType} onChange={updateSchool} options={schoolTypes} required error={errors.schoolType} />
+                    <Field label="Country" name="country" value={school.country} onChange={updateSchool} required error={errors.country} />
+                    <Field label="State" name="state" value={school.state} onChange={updateSchool} required placeholder="e.g. Lagos" error={errors.state} />
+                    <Field label="City or town" name="city" value={school.city} onChange={updateSchool} required error={errors.city} />
+                    <Field label="School address" name="address" value={school.address} onChange={updateSchool} required placeholder="Street address" error={errors.address} />
+                    <Field label="School email" name="schoolEmail" type="email" value={school.schoolEmail} onChange={updateSchool} required placeholder="school@example.com" autoComplete="organization" error={errors.schoolEmail} />
+                    <Field label="School phone number" name="schoolPhone" type="tel" value={school.schoolPhone} onChange={updateSchool} required placeholder="+234..." autoComplete="tel" error={errors.schoolPhone} />
                   </div>
                 )}
                 {step === 2 && (
                   <div className="modal__grid">
-                    <Field label="Administrator full name" name="adminName" value={school.adminName} onChange={updateSchool} required autoComplete="name" placeholder="Your full name" />
-                    <Field label="Administrator email" name="adminEmail" type="email" value={school.adminEmail} onChange={updateSchool} required autoComplete="email" placeholder="you@school.com" />
+                    <Field label="Administrator full name" name="adminName" value={school.adminName} onChange={updateSchool} required autoComplete="name" placeholder="Your full name" error={errors.adminName} />
+                    <Field label="Administrator email" name="adminEmail" type="email" value={school.adminEmail} onChange={updateSchool} required autoComplete="email" placeholder="you@school.com" error={errors.adminEmail} />
                     <label className="modal__checkbox modal__checkbox--wide">
                       <input type="checkbox" checked={school.adminEmail === school.schoolEmail && Boolean(school.schoolEmail)}
                         onChange={(event) => setSchool((current) => ({ ...current, adminEmail: event.target.checked ? current.schoolEmail : "" }))} />
                       Use the school email for the administrator account
                     </label>
-                    <Field label="Administrator phone number" name="adminPhone" type="tel" value={school.adminPhone} onChange={updateSchool} required placeholder="+234..." autoComplete="tel" />
-                    <SelectField label="Role or position" name="adminRole" value={school.adminRole} onChange={updateSchool} options={adminRoles} required />
+                    <Field label="Administrator phone number" name="adminPhone" type="tel" value={school.adminPhone} onChange={updateSchool} required placeholder="+234..." autoComplete="tel" error={errors.adminPhone} />
+                    <SelectField label="Role or position" name="adminRole" value={school.adminRole} onChange={updateSchool} options={adminRoles} required error={errors.adminRole} />
                   </div>
                 )}
                 {step === 3 && (
                   <div className="modal__grid">
                     <PasswordField label="Create password" name="password" value={school.password} onChange={updateSchool}
-                      visible={showPassword} onToggle={() => setShowPassword((value) => !value)} autoComplete="new-password" />
+                      visible={showPassword} onToggle={() => setShowPassword((value) => !value)} autoComplete="new-password"
+                      error={errors.password} />
                     <PasswordField label="Confirm password" name="confirmPassword" value={school.confirmPassword} onChange={updateSchool}
-                      visible={showConfirmPassword} onToggle={() => setShowConfirmPassword((value) => !value)} autoComplete="new-password" />
+                      visible={showConfirmPassword} onToggle={() => setShowConfirmPassword((value) => !value)} autoComplete="new-password"
+                      error={errors.confirmPassword} />
                     <p className="modal__hint modal__full">Use at least 8 characters. Do not reuse a password from another account.</p>
                     <label className="modal__checkbox modal__full">
-                      <input type="checkbox" name="acceptTerms" checked={school.acceptTerms} onChange={updateSchool} required />
+                      <input type="checkbox" name="acceptTerms" checked={school.acceptTerms} onChange={updateSchool} required
+                        aria-invalid={errors.acceptTerms ? "true" : undefined}
+                        aria-describedby={errors.acceptTerms ? "field-acceptTerms-error" : undefined} />
                       I agree to the Terms of Service and Privacy Policy.
                     </label>
-                    {errors.password && <p className="modal__error modal__full">{errors.password}</p>}
-                    {errors.confirmPassword && <p className="modal__error modal__full">{errors.confirmPassword}</p>}
-                    {errors.acceptTerms && <p className="modal__error modal__full">{errors.acceptTerms}</p>}
+                    {errors.acceptTerms && <span className="modal__field-error modal__full" id="field-acceptTerms-error">{errors.acceptTerms}</span>}
                   </div>
                 )}
-                {step === 1 && ["schoolName", "schoolType", "country", "state", "city", "address", "schoolEmail", "schoolPhone"].some((name) => errors[name]) &&
-                  <p className="modal__error">Please complete all required fields and check the email address.</p>}
-                {step === 2 && ["adminName", "adminEmail", "adminPhone", "adminRole"].some((name) => errors[name]) &&
-                  <p className="modal__error">Please complete all required fields and check the email address.</p>}
                 <div className="modal__actions">
                   {step > 1 && <Button variant="secondary" type="button" onClick={() => { setErrors({}); setStep((value) => value - 1) }}>Back</Button>}
                   <Button type="submit" className="modal__submit">{step === 3 ? "Review details" : "Continue"}</Button>
@@ -457,19 +534,19 @@ export default function Modal({
           <form className="modal__form" onSubmit={handleDemoSubmit} noValidate>
             <div className="modal__section-title">School details</div>
             <div className="modal__grid">
-              <Field label="School name" name="schoolName" value={demo.schoolName} onChange={updateDemo} required placeholder="School name" />
-              <SelectField label="School type" name="schoolType" value={demo.schoolType} onChange={updateDemo} options={schoolTypes} required />
-              <Field label="State" name="state" value={demo.state} onChange={updateDemo} required placeholder="e.g. Abuja FCT" />
-              <Field label="City or town" name="city" value={demo.city} onChange={updateDemo} required />
+              <Field label="School name" name="schoolName" value={demo.schoolName} onChange={updateDemo} required placeholder="School name" error={errors.schoolName} />
+              <SelectField label="School type" name="schoolType" value={demo.schoolType} onChange={updateDemo} options={schoolTypes} required error={errors.schoolType} />
+              <Field label="State" name="state" value={demo.state} onChange={updateDemo} required placeholder="e.g. Abuja FCT" error={errors.state} />
+              <Field label="City or town" name="city" value={demo.city} onChange={updateDemo} required error={errors.city} />
               <SelectField label="Number of students (optional)" name="studentCount" value={demo.studentCount} onChange={updateDemo}
                 options={["Under 100", "100–300", "301–700", "701–1,500", "Over 1,500"]} placeholder="Choose a range" />
             </div>
             <div className="modal__section-title">Your contact details</div>
             <div className="modal__grid">
-              <Field label="Full name" name="contactName" value={demo.contactName} onChange={updateDemo} required autoComplete="name" />
-              <Field label="Work email" name="email" type="email" value={demo.email} onChange={updateDemo} required autoComplete="email" />
-              <Field label="Phone number" name="phone" type="tel" value={demo.phone} onChange={updateDemo} required autoComplete="tel" placeholder="+234..." />
-              <SelectField label="Your position" name="role" value={demo.role} onChange={updateDemo} options={adminRoles} required />
+              <Field label="Full name" name="contactName" value={demo.contactName} onChange={updateDemo} required autoComplete="name" error={errors.contactName} />
+              <Field label="Work email" name="email" type="email" value={demo.email} onChange={updateDemo} required autoComplete="email" error={errors.email} />
+              <Field label="Phone number" name="phone" type="tel" value={demo.phone} onChange={updateDemo} required autoComplete="tel" placeholder="+234..." error={errors.phone} />
+              <SelectField label="Your position" name="role" value={demo.role} onChange={updateDemo} options={adminRoles} required error={errors.role} />
             </div>
             <div className="modal__section-title">Demo preferences</div>
             <div className="modal__grid">
@@ -490,12 +567,12 @@ export default function Modal({
               </div>
             </fieldset>
             <label className="modal__checkbox">
-              <input type="checkbox" name="consent" checked={demo.consent} onChange={updateDemo} required />
+              <input type="checkbox" name="consent" checked={demo.consent} onChange={updateDemo} required
+                aria-invalid={errors.consent ? "true" : undefined}
+                aria-describedby={errors.consent ? "field-consent-error" : undefined} />
               I agree to be contacted by AceEdu about this demo request.
             </label>
-            {errors.email && <p className="modal__error">{errors.email}</p>}
-            {errors.consent && <p className="modal__error">{errors.consent}</p>}
-            {Object.keys(errors).some((name) => name !== "email" && name !== "consent") && <p className="modal__error">Please complete all required fields.</p>}
+            {errors.consent && <span className="modal__field-error" id="field-consent-error">{errors.consent}</span>}
             <Button type="submit" className="modal__submit">Request a Demo</Button>
           </form>
         )}
@@ -504,7 +581,7 @@ export default function Modal({
           <div className={`modal__notice ${noticeIsError ? "modal__notice--error" : ""}`} role={noticeIsError ? "alert" : "status"} aria-live={noticeIsError ? "assertive" : "polite"}>
             {noticeIsError
               ? <AlertCircle size={20} aria-hidden="true" />
-              : <CheckCircle2 size={20} aria-hidden="true" />}
+              : <Info size={20} aria-hidden="true" />}
             <p>{notice}</p>
             <button type="button" className="modal__text-button" onClick={() => { setNotice(""); setNoticeIsError(false) }}>Dismiss</button>
           </div>

@@ -26,7 +26,8 @@
 }
 
 .brand__name {
-  font-family: "Poppins:Bold", sans-serif;
+  font-family: var(--font-sans);
+  font-weight: 700;
   font-size: 1.5rem;
   line-height: 1;
 }

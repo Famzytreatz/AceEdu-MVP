@@ -92,7 +92,6 @@ function MetricCard({ Icon, label, value, detail, tone, loading, locked, error }
       <div className="ace-metric-card__foot">
         <span>{detail}</span>
       </div>
-      <span className="ace-metric-card__glow" aria-hidden="true" />
     </article>
   )
 }
@@ -418,22 +417,15 @@ export default function AdminDashboardOverview({
       <div className="ace-dashboard__primary">
         <section className="ace-hero">
           <div className="ace-hero__copy">
-            <span className="ace-live-label"><i /> SCHOOL OVERVIEW</span>
-            <h2>{greeting}, {school.adminName?.trim().split(/\s+/)[0] || "Admin"} <span aria-hidden="true">👋</span></h2>
+            <span className="ace-live-label">School overview</span>
+            <h2>{greeting}, {school.adminName?.trim().split(/\s+/)[0] || "Admin"}</h2>
             <p>Here’s what’s happening at <strong>{school.schoolName}</strong> today.</p>
             <div className="ace-hero__meta">
-              <span><CalendarDays size={15} /> {dateLabel}</span>
-              <i />
-              <span><Clock3 size={15} /> {timeLabel}</span>
-              <i />
-              <span><GraduationCap size={15} /> {currentSchoolType}</span>
+              <span><CalendarDays size={15} aria-hidden="true" /> {dateLabel}</span>
+              <span><Clock3 size={15} aria-hidden="true" /> {timeLabel}</span>
+              <span><GraduationCap size={15} aria-hidden="true" /> {currentSchoolType}</span>
             </div>
           </div>
-          <div className="ace-hero__quote">
-            <strong>Better systems.<br />Brighter futures.</strong>
-            <span>— AceEdu</span>
-          </div>
-          <span className="ace-hero__orb" aria-hidden="true" />
         </section>
 
         <section className="ace-metrics-grid" aria-label="School statistics">

@@ -28,7 +28,6 @@ function SectionIntro({ title, description, centered = false }) {
 function Hero({ onOpenModal }) {
   return (
     <section className="hero" aria-labelledby="hero-title">
-      <div className="hero__light-sweep" aria-hidden="true" />
       {/* Hero content is not given a reveal class so it is visible immediately. */}
       <div className="hero__content">
         <div>
@@ -165,24 +164,15 @@ export default function HomePage({ onRegister, onLogin, backendError }) {
   // Pass the state setter to components that need to open a modal, then render the selected modal.
   return (
     <div className="landing-page">
+      <a className="skip-link" href="#main-content">Skip to main content</a>
       {backendError && (
         <div className="home-backend-error" role="alert">
           {backendError}
         </div>
       )}
       <Header onOpenModal={setModalMode} />
-      <main>
+      <main id="main-content" tabIndex={-1}>
         <Hero onOpenModal={setModalMode} />
-        <section className="school-overview reveal-stagger">
-          <SectionIntro
-            centered
-            title="Your School, at a glance"
-            description="A clean overview for administrators to review student records, attendance, teachers, classes, and results."
-          />
-          <div className="reveal">
-            <DashboardPreview detailed />
-          </div>
-        </section>
         <Features />
         <RoleSupport />
         <HowItWorks />
@@ -198,7 +188,7 @@ export default function HomePage({ onRegister, onLogin, backendError }) {
           </div>
         </section>
       </main>
-      <Footer />
+      <Footer onContact={() => setModalMode("demo")} />
       <Modal
         mode={modalMode}
         onClose={closeModal}

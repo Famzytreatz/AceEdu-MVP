@@ -10,6 +10,7 @@
   padding: clamp(0.75rem, 3vw, 2rem);
   background: rgba(3, 18, 46, 0.66);
   overscroll-behavior: contain;
+  animation: modal-backdrop-in 160ms ease-out both;
 }
 
 .modal {
@@ -23,6 +24,52 @@
   background: var(--color-white);
   box-shadow: var(--shadow-modal);
   overscroll-behavior: contain;
+  animation: modal-enter 200ms var(--motion-ease-out) both;
+}
+
+.modal-backdrop--closing {
+  pointer-events: none;
+  animation: modal-backdrop-out 140ms var(--motion-ease-in) both;
+}
+
+.modal-backdrop--closing .modal {
+  animation: modal-exit 140ms var(--motion-ease-in) both;
+}
+
+@keyframes modal-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modal-backdrop-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes modal-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes modal-exit {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+}
+
+.modal:focus {
+  outline: none;
 }
 
 .modal--wide {
@@ -36,7 +83,7 @@
 .modal h2 {
   margin: 0 0 var(--space-3);
   color: var(--color-navy);
-  font-family: "Poppins:Bold", sans-serif;
+  font-family: var(--font-sans); font-weight: 700;
   font-size: clamp(1.5rem, 3vw, 1.875rem);
   line-height: 1.2;
 }
@@ -61,6 +108,13 @@
   background: var(--color-white);
   color: var(--color-navy);
   cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    transform 120ms var(--motion-ease-out);
+}
+
+.modal__close:active:not(:disabled) {
+  transform: scale(0.94);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -90,7 +144,7 @@
   align-content: start;
   gap: 0.45rem;
   color: var(--color-navy);
-  font-family: "Poppins:Medium", sans-serif;
+  font-family: var(--font-sans); font-weight: 500;
   font-size: 0.8125rem;
 }
 
@@ -106,7 +160,7 @@
   background: var(--color-white);
   color: var(--color-navy);
   font: inherit;
-  font-family: "Poppins:Regular", sans-serif;
+  font-family: var(--font-sans); font-weight: 400;
   font-size: 1rem;
 }
 
@@ -158,6 +212,14 @@
   color: var(--color-slate);
   cursor: pointer;
   touch-action: manipulation;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    transform 120ms var(--motion-ease-out);
+}
+
+.modal__password-toggle:active {
+  transform: translateY(-50%) scale(0.92);
 }
 
 .modal__inline-row,
@@ -280,7 +342,7 @@
 .modal__section-title {
   margin-bottom: -0.5rem;
   color: var(--color-navy);
-  font-family: "Poppins:SemiBold", sans-serif;
+  font-family: var(--font-sans); font-weight: 600;
   font-size: 0.9375rem;
 }
 
@@ -298,6 +360,22 @@
   line-height: 1.45;
 }
 
+.modal__field-error {
+  margin-top: -0.2rem;
+  color: #b42318;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.modal__field [aria-invalid="true"] {
+  border-color: #b42318;
+}
+
+.modal__field [aria-invalid="true"]:focus {
+  outline-color: rgba(180, 35, 24, 0.3);
+}
+
 .modal__review {
   display: grid;
   gap: 0.625rem;
@@ -311,7 +389,7 @@
 .modal__review h3 {
   margin: 0.25rem 0 0.125rem;
   color: var(--color-navy);
-  font-family: "Poppins:SemiBold", sans-serif;
+  font-family: var(--font-sans); font-weight: 600;
   font-size: 0.9375rem;
 }
 
@@ -332,7 +410,7 @@
 .modal__interests legend {
   padding: 0 0.25rem;
   color: var(--color-navy);
-  font-family: "Poppins:Medium", sans-serif;
+  font-family: var(--font-sans); font-weight: 500;
   font-size: 0.8125rem;
 }
 
@@ -353,11 +431,33 @@
   padding: var(--space-4);
   background: #effbfe;
   color: var(--color-navy);
+  animation: modal-notice-in 180ms var(--motion-ease-out) both;
+}
+
+@keyframes modal-notice-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .modal__notice > svg {
   margin-top: 0.125rem;
   color: #087eaa;
+}
+
+.modal__notice--error {
+  border-color: #f0c2c2;
+  background: #fef2f2;
+  color: #8f1d17;
+}
+
+.modal__notice--error > svg {
+  color: #b42318;
 }
 
 .modal__notice p {
@@ -430,5 +530,19 @@
   .modal-backdrop,
   .modal {
     scroll-behavior: auto;
+  }
+
+  .modal-backdrop,
+  .modal,
+  .modal__notice {
+    animation: none;
+  }
+
+  .modal__close:active:not(:disabled) {
+    transform: none;
+  }
+
+  .modal__password-toggle:active {
+    transform: translateY(-50%);
   }
 }

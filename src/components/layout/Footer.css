@@ -1,11 +1,11 @@
-
 /* Footer layout and spacing; child sections define the link and legal rows. */
 .site-footer {
   display: grid;
-  gap: var(--space-12);
-  border-top: 1px solid var(--color-border);
-  padding: 4rem clamp(2rem, 5.5vw, 5rem);
-  background: var(--color-white);
+  gap: var(--space-10);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 3.5rem clamp(2rem, 5.5vw, 5rem);
+  background: var(--color-midnight);
+  color: #cbd5e1;
 }
 
 .site-footer__top {
@@ -18,7 +18,7 @@
 .site-footer__brand {
   display: grid;
   max-width: 23rem;
-  gap: var(--space-6);
+  gap: var(--space-5);
 }
 
 .site-footer__brand p,
@@ -27,47 +27,74 @@
 }
 
 .site-footer__brand p {
-  color: var(--color-slate);
-  font-size: 0.875rem;
-  line-height: 1.5;
+  color: #cbd5e1;
+  font-size: 0.9375rem;
+  line-height: 1.6;
 }
 
 .site-footer__links {
   display: flex;
-  gap: 5rem;
+  gap: 4rem;
 }
 
 .site-footer__links > div {
   display: grid;
   justify-items: start;
-  gap: var(--space-4);
+  gap: var(--space-3);
 }
 
 .site-footer h3 {
   margin: 0;
-  color: var(--color-navy);
-  font-family: "Poppins:SemiBold", sans-serif;
-  font-size: 1rem;
+  color: var(--color-white);
+  font-size: 0.9375rem;
+  font-weight: 600;
 }
 
-.site-footer a {
-  color: var(--color-slate);
-  font-size: 0.875rem;
+.site-footer a,
+.site-footer__link-button {
+  color: #cbd5e1;
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
   text-decoration: none;
+  transition: color 150ms ease;
+}
+
+.site-footer__link-button {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .site-footer a:hover,
+  .site-footer__link-button:hover {
+    color: var(--color-white);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
 }
 
 .site-footer__legal {
   display: flex;
   justify-content: space-between;
-  border-top: 1px solid var(--color-border);
-  padding-top: var(--space-8);
-  color: var(--color-slate);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  padding-top: var(--space-6);
+  color: #94a3b8;
   font-size: 0.875rem;
 }
 
 .site-footer__legal div {
   display: flex;
   gap: var(--space-6);
+}
+
+.site-footer .brand {
+  color: var(--color-white);
+}
+
+.site-footer .brand__mark {
+  background: #163f80;
 }
 
 @media (max-width: 768px) {
@@ -95,93 +122,17 @@
     gap: 0;
   }
 
-  .site-footer__links a {
+  .site-footer__links a,
+  .site-footer__link-button {
     display: inline-flex;
     min-height: 2.75rem;
     align-items: center;
+    justify-content: flex-start;
   }
 
   .site-footer__legal {
     flex-direction: column;
-    gap: var(--space-4);
-    font-size: 0.75rem;
-  }
-}
-
-.site-footer {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  border-top: 1px solid rgb(139 190 225 / 14%);
-  background:
-    radial-gradient(ellipse at 87% 0%, rgb(40 142 184 / 18%), transparent 25rem),
-    linear-gradient(125deg, #071a37, #0b2b55 65%, #0c355b);
-  color: #d7e4f2;
-}
-
-.site-footer::before {
-  position: absolute;
-  z-index: -1;
-  right: -5rem;
-  bottom: -16rem;
-  width: 31rem;
-  height: 31rem;
-  border: 1px solid rgb(100 202 220 / 13%);
-  border-radius: 50%;
-  box-shadow: 0 0 0 2.5rem rgb(100 202 220 / 3%);
-  content: "";
-  pointer-events: none;
-}
-
-.site-footer__brand p,
-.site-footer__legal {
-  color: #a9bfd5;
-}
-
-.site-footer h3 {
-  color: #fff;
-}
-
-.site-footer a {
-  color: #b6c8dc;
-  transition:
-    color 200ms ease,
-    transform 200ms ease;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .site-footer__links a:hover,
-  .site-footer__legal a:hover {
-    color: #6de0e5;
-    transform: translateX(3px);
-  }
-}
-
-.site-footer__legal {
-  border-top-color: rgb(194 218 237 / 16%);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .site-footer__legal div a:hover {
-    transform: translateY(-2px);
-  }
-}
-
-.site-footer .brand {
-  color: #fff;
-}
-
-.site-footer .brand__mark {
-  background: linear-gradient(145deg, #1d5b9b, #1689a2);
-  box-shadow: 0 0.4rem 1rem rgb(0 194 242 / 15%);
-}
-
-@media (max-width: 768px) {
-  .site-footer {
-    padding-top: 3rem;
-  }
-
-  .site-footer__legal {
-    border-top-color: rgb(194 218 237 / 16%);
+    gap: var(--space-3);
+    font-size: 0.8125rem;
   }
 }

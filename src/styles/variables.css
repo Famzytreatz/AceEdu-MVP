@@ -1,6 +1,10 @@
 
 /* Design tokens keep colors, spacing, radii, and shadows consistent across components. */
 :root {
+  /* One UI sans stack for the whole product; brand wordmark keeps its weight and tracking. */
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont,
+    "Helvetica Neue", Arial, sans-serif;
+
   --color-navy: #0b2d6b;
   --color-midnight: #07152d;
   --color-midnight-raised: #0d2040;
@@ -9,15 +13,19 @@
   --color-violet: #7765e8;
   --color-cyan: #00c2f2;
   --color-cyan-dark: #008fb8;
+  /* Cyan is a brand accent; this darker tone is safe for small text on white. */
+  --color-accent-ink: #066b86;
+  --color-accent-surface: #ecfeff;
   --color-text-primary: #15253d;
   --color-text-secondary: #5f6f84;
   --color-slate: #475569;
   --color-muted: #94a3b8;
   --color-border: #e2e8f0;
+  --color-border-strong: #cbd5e1;
   --color-surface: #f5f8ff;
   --color-surface-raised: #ffffff;
   --color-white: #ffffff;
-  --color-focus: rgba(0, 194, 242, 0.38);
+  --color-focus: rgba(11, 45, 107, 0.35);
   --color-success: #16845b;
   --color-warning: #a66c13;
   --color-danger: #b33b4b;
@@ -49,4 +57,8 @@
   --shadow-card-raised: 0 1rem 2.5rem rgba(13, 32, 64, 0.08);
   --shadow-button: 0 0.5rem 1rem rgba(11, 45, 107, 0.15);
   --shadow-modal: 0 1.5rem 4rem rgba(3, 18, 46, 0.24);
+
+  /* Shared UI motion curves: quick exit from rest, gentle settle. */
+  --motion-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --motion-ease-in: cubic-bezier(0.4, 0, 1, 1);
 }

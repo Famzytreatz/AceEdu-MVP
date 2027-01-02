@@ -9,7 +9,7 @@
   min-height: 100dvh;
   background: var(--admin-bg);
   color: var(--admin-ink);
-  font-family: "Poppins:Regular", sans-serif;
+  font-family: var(--font-sans); font-weight: 400;
 }
 .admin-sidebar {
   position: sticky;
@@ -114,7 +114,7 @@
 .admin-content { width: min(100%, 1180px); margin: 0 auto; padding: 2.7rem 3rem 4rem; }
 .admin-page-heading { display: flex; align-items: end; justify-content: space-between; gap: 1.25rem; margin-bottom: 1.85rem; }
 .admin-eyebrow { margin: 0 0 0.42rem; color: #0782a3; font-size: 0.67rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
-.admin-page-heading h1 { margin: 0; color: var(--admin-ink); font-family: "Poppins:SemiBold", sans-serif; font-size: clamp(1.6rem, 3vw, 2.05rem); font-weight: 600; letter-spacing: -0.045em; }
+.admin-page-heading h1 { margin: 0; color: var(--admin-ink); font-family: var(--font-sans); font-weight: 600; font-size: clamp(1.6rem, 3vw, 2.05rem); font-weight: 600; letter-spacing: -0.045em; }
 .admin-page-heading__description { margin: 0.45rem 0 0; color: #8694a2; font-size: 0.83rem; }
 .admin-primary-button,
 .admin-outline-button { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.55rem; padding: 0.55rem 0.95rem; border-radius: 0.58rem; font: inherit; font-size: 0.77rem; font-weight: 600; cursor: pointer; transition: background 140ms ease, border-color 140ms ease, transform 140ms ease; }
@@ -140,7 +140,7 @@
 .admin-stat-card__icon.is-gold { background: #fff5e3; color: #c38924; }
 .admin-stat-card__icon.is-violet { background: #f0edfc; color: #7564c7; }
 .admin-stat-card p { margin: 0; color: #7f8e9d; font-size: 0.73rem; }
-.admin-stat-card strong { display: flex; align-items: center; min-height: 2rem; margin-top: 0.15rem; font-family: "Poppins:SemiBold", sans-serif; font-size: 1.55rem; font-weight: 600; letter-spacing: -0.04em; }
+.admin-stat-card strong { display: flex; align-items: center; min-height: 2rem; margin-top: 0.15rem; font-family: var(--font-sans); font-weight: 600; font-size: 1.55rem; font-weight: 600; letter-spacing: -0.04em; }
 .admin-stat-skeleton { display: block; width: 3.5rem; height: 1.2rem; border-radius: 0.35rem; background: linear-gradient(90deg, #eaf0f6 25%, #f5f8fb 45%, #eaf0f6 65%); background-size: 220% 100%; animation: admin-skeleton-shimmer 1.6s ease-in-out infinite; }
 .admin-stat-card__tag { margin-left: auto; align-self: start; padding: 0.22rem 0.4rem; border-radius: 0.3rem; background: #f4f7f9; color: #9aa6b1; font-size: 0.55rem; font-weight: 600; letter-spacing: 0.07em; }
 
@@ -150,7 +150,7 @@
 .admin-panel__heading { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; }
 .admin-panel__heading > div { display: flex; align-items: center; gap: 0.65rem; }
 .admin-panel__heading h2,
-.admin-quick-actions h2 { margin: 0; font-family: "Poppins:SemiBold", sans-serif; font-size: 0.94rem; font-weight: 600; letter-spacing: -0.025em; }
+.admin-quick-actions h2 { margin: 0; font-family: var(--font-sans); font-weight: 600; font-size: 0.94rem; font-weight: 600; letter-spacing: -0.025em; }
 .admin-panel__icon { display: grid; width: 2rem; height: 2rem; place-items: center; border-radius: 0.58rem; background: #eef7f9; color: #0781a2; }
 .admin-school-details { display: grid; grid-template-columns: 1fr 1fr; gap: 1.15rem 1rem; margin: 1.4rem 0 0; }
 .admin-school-details > div:last-child { grid-column: 1 / -1; }
@@ -160,7 +160,7 @@
 .admin-account-card::after { position: absolute; top: -5rem; right: -3.5rem; width: 12rem; height: 12rem; border: 1px solid #ffffff18; border-radius: 50%; content: ""; box-shadow: 0 0 0 1.25rem #ffffff08, 0 0 0 2.5rem #ffffff05; }
 .admin-account-card__icon { display: grid; width: 2.2rem; height: 2.2rem; place-items: center; border: 1px solid #ffffff30; border-radius: 0.65rem; color: #8fe4ee; }
 .admin-account-card .admin-eyebrow { margin-top: 1.3rem; color: #a5c1ce; font-size: 0.59rem; }
-.admin-account-card h2 { margin: 0; font-family: "Poppins:SemiBold", sans-serif; font-size: 1.12rem; font-weight: 600; }
+.admin-account-card h2 { margin: 0; font-family: var(--font-sans); font-weight: 600; font-size: 1.12rem; font-weight: 600; }
 .admin-account-card > p:not(.admin-eyebrow) { margin: 0.28rem 0 0; color: #b5cbd5; font-size: 0.75rem; }
 .admin-account-card__contact { display: grid; gap: 0.28rem; margin-top: 1.15rem; color: #d2e0e6; font-size: 0.69rem; overflow-wrap: anywhere; }
 .admin-account-card__status { display: inline-flex; align-items: center; gap: 0.5rem; margin-top: 1.15rem; padding: 0.38rem 0.58rem; border: 1px solid #ffffff22; border-radius: 2rem; background: #ffffff0c; color: #e0f2e9; font-size: 0.64rem; }
@@ -204,7 +204,7 @@
 .admin-id-card__qr { display: block; width: 3.25rem; height: 3.25rem; margin-top: 0.4rem; }
 .admin-print-button { width: 100%; margin-top: 0.75rem; }
 .admin-enrollment-note { padding: 1.3rem; border: 1px solid #d7edf2; border-radius: 0.85rem; background: #eff9fb; color: #087d9c; }
-.admin-enrollment-note h2 { margin: 0.8rem 0 0.4rem; color: #245266; font-family: "Poppins:SemiBold", sans-serif; font-size: 0.9rem; font-weight: 600; }
+.admin-enrollment-note h2 { margin: 0.8rem 0 0.4rem; color: #245266; font-family: var(--font-sans); font-weight: 600; font-size: 0.9rem; font-weight: 600; }
 .admin-enrollment-note p { margin: 0; color: #63808f; font-size: 0.74rem; line-height: 1.7; }
 
 .admin-registry-panel { overflow: hidden; padding: 1.25rem 1.3rem; }
@@ -241,7 +241,7 @@
 .admin-modal { width: min(100%, 680px); max-height: min(90dvh, 780px); overflow-y: auto; border: 1px solid #dfe7ec; border-radius: 0.9rem; background: #fff; box-shadow: 0 20px 60px #10263835; }
 .admin-modal__header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.25rem; border-bottom: 1px solid var(--admin-line); background: #fff; }
 .admin-modal__header > div { display: flex; align-items: center; gap: 0.65rem; }
-.admin-modal__header h2 { margin: 0; color: var(--admin-ink); font-family: "Poppins:SemiBold", sans-serif; font-size: 0.95rem; font-weight: 600; }
+.admin-modal__header h2 { margin: 0; color: var(--admin-ink); font-family: var(--font-sans); font-weight: 600; font-size: 0.95rem; font-weight: 600; }
 .admin-short-name-modal { width: min(100%, 480px); }
 .admin-short-name-form { display: grid; gap: .85rem; padding: 1.25rem; }
 .admin-short-name-form > p { margin: 0; color: var(--admin-muted); font-size: .76rem; line-height: 1.7; }
@@ -557,7 +557,7 @@
   background:
     radial-gradient(ellipse at 78% 0%, rgba(57, 125, 255, .07), transparent 32%),
     var(--admin-bg);
-  font-family: "Poppins:Regular", "Segoe UI", sans-serif;
+  font-family: var(--font-sans); font-weight: 400;
   transition: background-color 180ms ease, color 180ms ease;
 }
 
@@ -1200,7 +1200,7 @@
 .admin-welcome h2 {
   margin: .8rem 0 .4rem;
   color: #f6f8ff;
-  font-family: "Poppins:SemiBold", sans-serif;
+  font-family: var(--font-sans); font-weight: 600;
   font-size: clamp(1.35rem, 2.6vw, 1.9rem);
   font-weight: 600;
   letter-spacing: -.045em;
@@ -1281,11 +1281,11 @@
 .admin-trend-chart__summary { display: grid; gap: .32rem; padding-left: .2rem; }
 .admin-trend-chart__summary > span,
 .admin-trend-chart__summary > small { color: var(--admin-muted); font-size: .62rem; }
-.admin-trend-chart__summary > strong { color: var(--admin-ink); font-family: "Poppins:SemiBold", sans-serif; font-size: 1.8rem; letter-spacing: -.05em; }
+.admin-trend-chart__summary > strong { color: var(--admin-ink); font-family: var(--font-sans); font-weight: 600; font-size: 1.8rem; letter-spacing: -.05em; }
 .admin-trend-chart__svg { width: 100%; min-width: 0; overflow: visible; }
 .admin-trend-chart__gridline { stroke: var(--admin-line); stroke-dasharray: 3 5; stroke-width: 1; }
 .admin-trend-chart__point { fill: var(--admin-surface); stroke: #5489f2; stroke-width: 3; }
-.admin-trend-chart__label { fill: var(--admin-muted); font-family: "Poppins:Medium", sans-serif; font-size: 10px; }
+.admin-trend-chart__label { fill: var(--admin-muted); font-family: var(--font-sans); font-weight: 500; font-size: 10px; }
 .admin-class-distribution { display: grid; gap: .88rem; margin: 1.45rem 0 .35rem; padding: 0; list-style: none; }
 .admin-class-distribution li { display: grid; grid-template-columns: minmax(3.4rem, .55fr) minmax(3rem, 1fr) 2rem; align-items: center; gap: .6rem; }
 .admin-class-distribution__label { overflow: hidden; color: var(--admin-ink); font-size: .66rem; text-overflow: ellipsis; white-space: nowrap; }
@@ -1362,7 +1362,7 @@
 .admin-premium-preview__copy { display: grid; align-content: start; justify-items: start; gap: .55rem; }
 .admin-premium-preview__eyebrow { display: inline-flex; align-items: center; gap: .4rem; border: 1px solid rgba(116, 101, 200, .2); border-radius: 999px; padding: .3rem .6rem; background: rgba(116, 101, 200, .08); color: #6554b8; font-size: .62rem; font-weight: 700; letter-spacing: .12em; }
 .admin-premium-preview__spark { font-size: .9rem; }
-.admin-premium-preview h2 { margin: .15rem 0 0; color: var(--admin-ink); font-family: "Poppins:SemiBold", sans-serif; font-size: clamp(1.15rem, 2vw, 1.5rem); letter-spacing: -.035em; line-height: 1.25; }
+.admin-premium-preview h2 { margin: .15rem 0 0; color: var(--admin-ink); font-family: var(--font-sans); font-weight: 600; font-size: clamp(1.15rem, 2vw, 1.5rem); letter-spacing: -.035em; line-height: 1.25; }
 .admin-premium-preview__copy > p { max-width: 38rem; margin: 0; color: var(--admin-muted); font-size: .78rem; line-height: 1.65; }
 .admin-premium-preview__notice { display: inline-flex; align-items: flex-start; gap: .45rem; max-width: 40rem; margin-top: .15rem; border-left: 2px solid #8a7be0; padding: .1rem 0 .1rem .65rem; color: var(--admin-subtle); font-size: .7rem; line-height: 1.55; }
 .admin-premium-preview__features { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; margin: 0; padding: 0; list-style: none; }

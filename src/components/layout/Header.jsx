@@ -3,13 +3,13 @@ import { useEffect, useRef, useState } from "react"
 import { X } from "lucide-react"
 import Brand from "../common/Brand"
 import Button from "../ui/Button"
+import useFocusTrap from "../../hooks/useFocusTrap"
 import "./Header.css"
 
 // Navigation destinations are kept in one array and rendered below with map().
 const links = [
   { href: "#features", label: "Features" },
   { href: "#how-it-works", label: "How It Works" },
-  { href: "#contact", label: "Contact" },
 ]
 
 // Header receives onOpenModal from HomePage so its Login and Get Started buttons can open the shared modal.
@@ -18,6 +18,17 @@ export default function Header({ onOpenModal }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const menuButtonRef = useRef(null)
   const closeButtonRef = useRef(null)
+  const navRef = useRef(null)
+
+  // Trap keyboard focus inside the mobile drawer and support Escape to close it.
+  useFocusTrap(navRef, menuOpen, {
+    onEscape: () => {
+      setMenuOpen(false)
+      menuButtonRef.current?.focus({ preventScroll: true })
+    },
+    initialFocusRef: closeButtonRef,
+    restoreFocus: false,
+  })
 
   // If the viewport grows to desktop size, close the mobile drawer; remove the listener on cleanup.
   useEffect(() => {
@@ -26,27 +37,17 @@ export default function Header({ onOpenModal }) {
     return () => window.removeEventListener("resize", closeOnDesktop)
   }, [])
 
-  // Lock background scroll while the mobile drawer is open and support Escape to close it.
+  // Lock background scroll while the mobile drawer is open.
   useEffect(() => {
     if (!menuOpen) return undefined
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = "hidden"
-    const handleKeyDown = (event) => {
-      if (event.key === "Escape") {
-        setMenuOpen(false)
-        menuButtonRef.current?.focus({ preventScroll: true })
-      }
-    }
-    document.addEventListener("keydown", handleKeyDown)
-    closeButtonRef.current?.focus({ preventScroll: true })
     return () => {
       document.body.style.overflow = previousOverflow
-      document.removeEventListener("keydown", handleKeyDown)
     }
   }, [menuOpen])
 
-  // Reuse this handler wherever a navigation action should close the drawer.
-  const closeMenu = () => setMenuOpen(false)
+  // Close the mobile drawer and return keyboard focus to the menu button.
   const closeMenuAndReturnFocus = () => {
     setMenuOpen(false)
     menuButtonRef.current?.focus({ preventScroll: true })
@@ -56,6 +57,7 @@ export default function Header({ onOpenModal }) {
     <header className="site-header" id="top">
       <Brand />
       <nav
+        ref={navRef}
         className={`site-nav ${menuOpen ? "site-nav--open" : ""}`}
         id="mobile-navigation"
         aria-label="Main navigation"
@@ -72,16 +74,26 @@ export default function Header({ onOpenModal }) {
           </button>
         </div>
         {/* Render each navigation link from the links array. Selecting one closes the mobile menu. */}
-      {links.map((link) => (
-          <a key={link.href} href={link.href} onClick={closeMenu}>
+        {links.map((link) => (
+          <a key={link.href} href={link.href} onClick={closeMenuAndReturnFocus}>
             {link.label}
           </a>
         ))}
+        <button
+          type="button"
+          className="site-nav__link"
+          onClick={() => {
+            closeMenuAndReturnFocus()
+            onOpenModal("demo")
+          }}
+        >
+          Contact
+        </button>
         <Button
           variant="secondary"
           className="button--compact site-nav__login"
           onClick={() => {
-            closeMenu()
+            closeMenuAndReturnFocus()
             onOpenModal("login")
           }}
         >
@@ -90,22 +102,22 @@ export default function Header({ onOpenModal }) {
         <Button
           className="button--compact"
           onClick={() => {
-            closeMenu()
+            closeMenuAndReturnFocus()
             onOpenModal("started")
           }}
         >
           Get Started
         </Button>
       </nav>
-      {/* Render the backdrop only while the mobile menu is open. */}
-      {menuOpen && (
-        <button
-          className="nav-scrim"
-          type="button"
-          onClick={closeMenuAndReturnFocus}
-          aria-label="Close menu"
-        />
-      )}
+      {/* The scrim stays mounted so it can fade in and out with the drawer. */}
+      <button
+        className={`nav-scrim ${menuOpen ? "nav-scrim--open" : ""}`}
+        type="button"
+        onClick={closeMenuAndReturnFocus}
+        aria-label="Close menu"
+        aria-hidden={!menuOpen}
+        tabIndex={menuOpen ? 0 : -1}
+      />
       <div className="mobile-access">
         <button type="button" onClick={() => onOpenModal("login")}>
           Login
@@ -116,7 +128,7 @@ export default function Header({ onOpenModal }) {
           type="button"
           aria-expanded={menuOpen}
           aria-controls="mobile-navigation"
-          aria-label="Open menu"
+          aria-label={menuOpen ? "Close menu" : "Open menu"}
           onClick={() => setMenuOpen(true)}
         >
           <img src="/assets/b3376.svg" alt="" aria-hidden="true" />

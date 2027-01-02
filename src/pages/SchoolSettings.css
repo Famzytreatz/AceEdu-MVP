@@ -72,7 +72,7 @@
 .school-settings__hero h2 {
   margin: 0;
   color: #fff;
-  font-family: "Poppins:SemiBold", sans-serif;
+  font-family: var(--font-sans); font-weight: 600;
   font-size: clamp(1.35rem, 2.5vw, 1.85rem);
   font-weight: 600;
   letter-spacing: -.045em;
@@ -217,7 +217,7 @@
 .school-settings__card h3 {
   margin: 0;
   color: var(--admin-ink);
-  font-family: "Poppins:SemiBold", sans-serif;
+  font-family: var(--font-sans); font-weight: 600;
   font-size: 1rem;
   font-weight: 600;
   letter-spacing: -.025em;
@@ -407,7 +407,7 @@
 .school-settings__calendar-form h4 {
   margin: .2rem 0 0;
   color: var(--admin-ink);
-  font-family: "Poppins:SemiBold", sans-serif;
+  font-family: var(--font-sans); font-weight: 600;
   font-size: .94rem;
   font-weight: 600;
 }

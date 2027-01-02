@@ -2,8 +2,8 @@
 import Brand from "../common/Brand"
 import "./Footer.css"
 
-// Footer contains the brand, in-page navigation links, contact link, and legal links.
-export default function Footer() {
+// Footer contains the brand, in-page navigation links, contact action, and legal links.
+export default function Footer({ onContact }) {
   return (
     <footer className="site-footer reveal-stagger" id="contact">
       <div className="site-footer__top reveal">
@@ -20,7 +20,9 @@ export default function Footer() {
           <div>
             <h3>Company</h3>
             <a href="#top">About Us</a>
-            <a href="#contact">Contact</a>
+            <button type="button" className="site-footer__link-button" onClick={onContact}>
+              Contact
+            </button>
           </div>
         </div>
       </div>

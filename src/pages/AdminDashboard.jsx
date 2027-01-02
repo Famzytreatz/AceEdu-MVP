@@ -48,6 +48,7 @@ import {
   verifyEnrollment,
 } from "../data/api"
 import LoadingSpinner from "../components/ui/LoadingSpinner"
+import useFocusTrap from "../hooks/useFocusTrap"
 import PremiumOperations from "./PremiumOperations"
 import PremiumWorkspace from "./PremiumWorkspace"
 import SchoolCurriculumSetup from "./SchoolCurriculumSetup"
@@ -61,6 +62,7 @@ import AdminDashboardOverview from "./AdminDashboardOverview"
 import "./AdminDashboardRedesign.css"
 import "./AdminDashboardPolish.css"
 import "./AdminDashboardExperience.css"
+import "./AdminDashboardPhase1.css"
 
 const navigation = [
   { id: "dashboard", label: "Dashboard", Icon: LayoutDashboard },
@@ -369,6 +371,7 @@ const [theme, setTheme] = useState(() => {
   const [passwordResetResult, setPasswordResetResult] = useState(null)
 
   const [profileOpen, setProfileOpen] = useState(false)
+  const [profileError, setProfileError] = useState("")
 
   const [shortNamePromptRole, setShortNamePromptRole] = useState("")
 
@@ -377,6 +380,16 @@ const [theme, setTheme] = useState(() => {
   const [shortNamePending, setShortNamePending] = useState(false)
 
   const [shortNameError, setShortNameError] = useState("")
+
+  const shortNameModalRef = useRef(null)
+  const recordModalRef = useRef(null)
+  const profileModalRef = useRef(null)
+
+  useFocusTrap(shortNameModalRef, Boolean(shortNamePromptRole), {
+    initialFocusSelector: "input:not([disabled])",
+  })
+  useFocusTrap(recordModalRef, Boolean(selectedRecord))
+  useFocusTrap(profileModalRef, Boolean(profileOpen))
 
   useEffect(() => {
     if (!createdEnrollment?.accessPin) {
@@ -829,13 +842,15 @@ const [theme, setTheme] = useState(() => {
 
   async function handleLogout() {
     setLogoutPending(true)
-
     setError("")
+    setProfileError("")
 
     try {
       await onLogout()
     } catch (logoutError) {
-      setError(logoutError.message)
+      const message = logoutError.message || "Could not sign out. Try again."
+      setError(message)
+      setProfileError(message)
     } finally {
       setLogoutPending(false)
     }
@@ -870,8 +885,25 @@ const [theme, setTheme] = useState(() => {
 
   return (
     <div className="admin-app" data-theme={theme}>
+      <a className="skip-link" href="#admin-content">Skip to main content</a>
       <aside className="admin-sidebar">
-        <a className="admin-brand" href="#top" aria-label="AceEdu admin home">
+        <a
+          className="admin-brand"
+          href="#top"
+          aria-label="AceEdu admin home"
+          onClick={(event) => {
+            event.preventDefault()
+            setActiveView("dashboard")
+            setError("")
+            setSuccess("")
+            document.getElementById("top")?.scrollIntoView({
+              behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+                .matches
+                ? "auto"
+                : "smooth",
+            })
+          }}
+        >
   <span className="admin-brand__mark" aria-hidden="true">
     <span className="admin-brand__letter">A</span>
   </span>
@@ -1049,8 +1081,12 @@ const [theme, setTheme] = useState(() => {
           <button
             className="admin-profile__view"
             type="button"
-            onClick={() => setProfileOpen(true)}
+            onClick={() => {
+              setProfileError("")
+              setProfileOpen(true)
+            }}
             aria-label="View school profile"
+            aria-haspopup="dialog"
             title="View profile"
           >
             <UserRound size={17} aria-hidden="true" />
@@ -1061,11 +1097,12 @@ const [theme, setTheme] = useState(() => {
             onClick={handleLogout}
             disabled={logoutPending}
             aria-label="Sign out"
+            title="Sign out"
           >
             {logoutPending ? (
-              <LoaderCircle size={18} className="admin-spin" />
+              <LoaderCircle size={18} className="admin-spin" aria-hidden="true" />
             ) : (
-              <LogOut size={18} />
+              <LogOut size={18} aria-hidden="true" />
             )}
           </button>
         </div>
@@ -1090,7 +1127,9 @@ const [theme, setTheme] = useState(() => {
               value={globalQuery}
               onChange={(event) => setGlobalQuery(event.target.value)}
               aria-label="Search school registry"
-              placeholder="Search people in your school…"
+              type="search"
+              enterKeyHint="search"
+              placeholder="Search the school registry…"
             />
             <kbd>Enter</kbd>
           </form>
@@ -1119,8 +1158,12 @@ const [theme, setTheme] = useState(() => {
           <button
             className="admin-topbar__profile"
             type="button"
-            onClick={() => setProfileOpen(true)}
+            onClick={() => {
+              setProfileError("")
+              setProfileOpen(true)
+            }}
             aria-label={`View profile for ${school.adminName}`}
+            aria-haspopup="dialog"
           >
             <span className="admin-topbar__avatar" aria-hidden="true">
               {school.adminName
@@ -1133,26 +1176,9 @@ const [theme, setTheme] = useState(() => {
             <span>{school.adminName.split(/\s+/)[0]}</span>
             <ChevronDown size={14} aria-hidden="true" />
           </button>
-          <button
-            className="admin-topbar__logout"
-            type="button"
-            onClick={handleLogout}
-            disabled={logoutPending}
-          >
-            {logoutPending ? (
-              <LoaderCircle
-                size={17}
-                className="admin-spin"
-                aria-hidden="true"
-              />
-            ) : (
-              <LogOut size={17} aria-hidden="true" />
-            )}
-            {logoutPending ? "Signing out…" : "Sign out"}
-          </button>
         </header>
 
-        <div className="admin-content">
+        <div className="admin-content" id="admin-content" tabIndex={-1}>
           <div
             className={`admin-page-heading ${
               activeView === "dashboard" ? "" : "admin-page-heading--workspace"
@@ -2211,6 +2237,8 @@ const [theme, setTheme] = useState(() => {
           }}
         >
           <section
+            ref={shortNameModalRef}
+            tabIndex={-1}
             className="admin-modal admin-short-name-modal"
             role="dialog"
             aria-modal="true"
@@ -2321,6 +2349,8 @@ const [theme, setTheme] = useState(() => {
           }}
         >
           <section
+            ref={recordModalRef}
+            tabIndex={-1}
             className="admin-modal"
             role="dialog"
             aria-modal="true"
@@ -2471,6 +2501,8 @@ const [theme, setTheme] = useState(() => {
           }}
         >
           <section
+            ref={profileModalRef}
+            tabIndex={-1}
             className="admin-modal"
             role="dialog"
             aria-modal="true"
@@ -2525,6 +2557,26 @@ const [theme, setTheme] = useState(() => {
                 value={`${school.schoolEmail} · ${school.schoolPhone}`}
               />
             </dl>
+            {profileError && (
+              <p className="admin-alert admin-alert--error" role="alert">
+                {profileError}
+              </p>
+            )}
+            <div className="admin-profile-modal__actions">
+              <button
+                className="admin-outline-button"
+                type="button"
+                onClick={handleLogout}
+                disabled={logoutPending}
+              >
+                {logoutPending ? (
+                  <LoaderCircle size={17} className="admin-spin" aria-hidden="true" />
+                ) : (
+                  <LogOut size={17} aria-hidden="true" />
+                )}
+                {logoutPending ? "Signing out…" : "Sign out"}
+              </button>
+            </div>
           </section>
         </div>
       )}
